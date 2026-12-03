@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nusantara AirMap — Sistem Informasi Geografis Kualitas Udara Jawa Timur</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- === MULAI KODE SPLASH SCREEN === -->
+<style>
+  #splash-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 99999;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+  }
+
+  #splash-screen.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .splash-content {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+  }
+
+  /* 3. REFLEKSI: Keseluruhan awan melakukan pencerminan (flip horizontal) lalu mengambang */
+  .cloud-wrapper {
+    animation: animRefleksi 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .cloud-logo {
+    overflow: visible;
+    animation: floatCloud 2s ease-in-out 1.2s infinite alternate;
+  }
+
+  /* 1. TRANSLASI: Gumpalan awan kiri bergeser dari luar ke posisi menyatu */
+  .cloud-translasi {
+    animation: animTranslasi 1.1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  /* 2. ROTASI: Gumpalan puncak awan berputar mengorbit masuk ke tengah */
+  .cloud-rotasi {
+    transform-origin: 60px 50px;
+    animation: animRotasi 1.1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  /* 3. REFLEKSI (pada gumpalan kanan): Mencerminkan posisi dari kiri ke kanan */
+  .cloud-refleksi-part {
+    transform-origin: 60px 48px;
+    animation: animRefleksiPart 1.1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  /* 4. DILATASI: Badan awan membesar dari skala 0 hingga ukuran normal */
+  .cloud-dilatasi {
+    transform-origin: 60px 56px;
+    animation: animDilatasi 1.1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .site-title {
+    font-family: sans-serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #0369a1;
+    letter-spacing: 2px;
+    margin: 0;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: titleAppear 0.8s ease-out 0.7s forwards;
+  }
+
+  /* === KEYFRAMES 4 UNSUR TRANSFORMASI GEOMETRI === */
+  /* 1. Translasi */
+  @keyframes animTranslasi {
+    0% { transform: translate(-55px, 25px); opacity: 0; }
+    100% { transform: translate(0px, 0px); opacity: 1; }
+  }
+
+  /* 2. Rotasi */
+  @keyframes animRotasi {
+    0% { transform: rotate(-180deg); opacity: 0; }
+    100% { transform: rotate(0deg); opacity: 1; }
+  }
+
+  /* 3. Refleksi */
+  @keyframes animRefleksi {
+    0% { transform: scaleX(-1); }
+    60% { transform: scaleX(-1); }
+    100% { transform: scaleX(1); }
+  }
+
+  @keyframes animRefleksiPart {
+    0% { transform: scaleX(-1) translateX(40px); opacity: 0; }
+    100% { transform: scaleX(1) translateX(0px); opacity: 1; }
+  }
+
+  /* 4. Dilatasi */
+  @keyframes animDilatasi {
+    0% { transform: scale(0); opacity: 0; }
+    75% { transform: scale(1.12); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes floatCloud {
+    0% { transform: translateY(0px); }
+    100% { transform: translateY(-6px); }
+  }
+
+  @keyframes titleAppear {
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+
+<div id="splash-screen">
+  <div class="splash-content">
+    <div class="cloud-wrapper">
+      <svg class="cloud-logo" viewBox="0 0 120 80" width="130" height="86">
+        <!-- Gumpalan Kiri (Translasi) -->
+        <circle class="cloud-translasi" cx="38" cy="46" r="21" fill="#38bdf8" />
+        <!-- Gumpalan Tengah/Puncak (Rotasi) -->
+        <circle class="cloud-rotasi" cx="62" cy="34" r="27" fill="#0284c7" />
+        <!-- Gumpalan Kanan (Refleksi) -->
+        <circle class="cloud-refleksi-part" cx="84" cy="48" r="18" fill="#7dd3fc" />
+        <!-- Badan Bawah Awan (Dilatasi) -->
+        <rect class="cloud-dilatasi" x="32" y="45" width="58" height="22" rx="11" fill="#0ea5e9" />
+      </svg>
+    </div>
+    <h1 class="site-title">AIRMAP</h1>
+  </div>
+</div>
+
+<script>
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      document.getElementById("splash-screen").classList.add("hide");
+    }, 2600);
+  });
+</script>
+<!-- === AKHIR KODE SPLASH SCREEN === -->
+
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            gov: {
+              navy: '#0F172A',
+              blue: '#1E3A8A',
+              accent: '#2563EB',
+              border: '#E2E8F0',
+              surface: '#F8FAFC',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+  <style>
+    /* Minimal, authoritative GIS styling */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Map container styling */
+    #gis-map {
+      width: 100%;
+      height: 540px;
+      z-index: 1;
+      background-color: #F1F5F9;
+    }
+    @media (max-width: 768px) {
+      #gis-map {
+        height: 400px;
+      }
+    }
+    /* Clean map labels without overlap clutter */
+    .gis-region-label {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #0F172A;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      pointer-events: none;
+    }
+    .gis-kecamatan-label {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #E2E8F0;
+      border-radius: 3px;
+      padding: 1px 4px;
+      font-size: 10px;
+      font-weight: 500;
+      color: #1E293B;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .leaflet-tooltip.gis-tooltip {
+      background-color: #0F172A;
+      color: #FFFFFF;
+      border: 1px solid #334155;
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+    .leaflet-tooltip-top:before {
+      border-top-color: #0F172A;
+    }
+    /* Custom subtle scrollbars for district directory */
+    .thin-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scrollbar::-webkit-scrollbar-track {
+      background: #F8FAFC;
+    }
+    .thin-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 3px;
+    }
+    .thin-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-white text-slate-900">
+  <!-- TOP TRANSPARENCY / DATA DISCLAIMER BAR -->
+  <div class="bg-slate-900 text-slate-200 text-xs border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 tracking-wide">
+          DATA DEMO / SIMULASI TERSTRUKTUR
+        </span>
+        <span class="text-slate-300">
+          Nilai ISPU &amp; PM2.5 mengacu pada standar KLHK RI (Permen LHK No. P.14/2020) sebagai dataset demonstrasi terstruktur, bukan umpan sensor real-time langsung.
+        </span>
+      </div>
+      <div class="text-slate-400 shrink-0 font-mono text-[11px]" id="header-clock">
+        Pembaruan Basis Data: —
+      </div>
+    </div>
+  </div>
+  <!-- MAIN NAVIGATION BAR -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand Logo -->
+        <button onclick="navigateTo('beranda')" class="flex items-center gap-3 text-left focus:outline-none group">
+          <div class="w-9 h-9 rounded bg-slate-900 text-white flex items-center justify-center border border-slate-700 group-hover:bg-blue-900 transition-colors">
+            <!-- Geometric GIS Map Pin SVG -->
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+              <line x1="9" y1="3" x2="9" y2="18"></line>
+              <line x1="15" y1="6" x2="15" y2="21"></line>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-base tracking-tight text-slate-900">Nusantara AirMap</span>
+              <span class="hidden md:inline-block text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 bg-slate-100 text-slate-600 border border-slate-200 rounded">
+                GIS Jatim
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-tight">Pemantauan Kualitas Udara Regional</p>
+          </div>
+        </button>
+        <!-- Desktop Menu -->
+        <nav class="hidden md:flex items-center gap-1" aria-label="Navigasi Utama">
+          <button data-nav="beranda" onclick="navigateTo('beranda')" class="nav-btn px-3.5 py-2 text-sm font-medium rounded text-slate-900 bg-slate-100">
+            Beranda
+          </button>
+          <button data-nav="peta" onclick="navigateTo('peta')" class="nav-btn px-3.5 py-2 text-sm font-medium rounded text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+            Peta
+          </button>
+          <button data-nav="statistik" onclick="navigateTo('statistik')" class="nav-btn px-3.5 py-2 text-sm font-medium rounded text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+            Statistik
+          </button>
+          <button data-nav="riwayat" onclick="navigateTo('riwayat')" class="nav-btn px-3.5 py-2 text-sm font-medium rounded text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+            Riwayat
+          </button>
+          <button data-nav="panduan" onclick="navigateTo('panduan')" class="nav-btn px-3.5 py-2 text-sm font-medium rounded text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+            Panduan
+          </button>
+          <button data-nav="tentang" onclick="navigateTo('tentang')" class="nav-btn px-3.5 py-2 text-sm font-medium rounded text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+            Tentang
+          </button>
+        </nav>
+        <!-- Mobile Menu Toggle -->
+        <div class="md:hidden">
+          <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="p-2.5 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 focus:outline-none" aria-label="Buka Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Mobile Dropdown Navigation -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
+      <button data-nav="beranda" onclick="navigateTo('beranda'); toggleMobileMenu(false)" class="nav-btn-mobile block w-full text-left px-3 py-2.5 rounded text-sm font-medium bg-slate-100 text-slate-900">Beranda</button>
+      <button data-nav="peta" onclick="navigateTo('peta'); toggleMobileMenu(false)" class="nav-btn-mobile block w-full text-left px-3 py-2.5 rounded text-sm font-medium text-slate-600 hover:bg-slate-50">Peta Interaktif</button>
+      <button data-nav="statistik" onclick="navigateTo('statistik'); toggleMobileMenu(false)" class="nav-btn-mobile block w-full text-left px-3 py-2.5 rounded text-sm font-medium text-slate-600 hover:bg-slate-50">Statistik &amp; Peringkat</button>
+      <button data-nav="riwayat" onclick="navigateTo('riwayat'); toggleMobileMenu(false)" class="nav-btn-mobile block w-full text-left px-3 py-2.5 rounded text-sm font-medium text-slate-600 hover:bg-slate-50">Riwayat 7 Hari</button>
+      <button data-nav="panduan" onclick="navigateTo('panduan'); toggleMobileMenu(false)" class="nav-btn-mobile block w-full text-left px-3 py-2.5 rounded text-sm font-medium text-slate-600 hover:bg-slate-50">Panduan ISPU</button>
+      <button data-nav="tentang" onclick="navigateTo('tentang'); toggleMobileMenu(false)" class="nav-btn-mobile block w-full text-left px-3 py-2.5 rounded text-sm font-medium text-slate-600 hover:bg-slate-50">Tentang Platform</button>
+    </div>
+  </header>
+  <!-- MAIN APPLICATION CONTENT -->
+  <main class="flex-1">
+    <!-- =====================================================================
+         SECTION 1 & 2: BERANDA & PETA INTERAKTIF (GIS DASHBOARD)
+    ====================================================================== -->
+    <section id="view-beranda-peta" class="view-section">
+      <!-- Page Header -->
+      <div class="bg-slate-50/70 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2 text-xs font-medium text-blue-900 mb-1.5">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                <span>Provinsi Jawa Timur • Koridor Pantura &amp; Bengawan Solo</span>
+              </div>
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+                Pemantauan Kualitas Udara Jawa Timur
+              </h1>
+              <p class="mt-1.5 text-sm sm:text-base text-slate-600 max-w-2xl">
+                Pantau kondisi kualitas udara di wilayah Tuban, Lamongan, Babat, dan Bojonegoro.
+              </p>
+            </div>
+            <!-- ISPU Legend Strip -->
+            <div class="flex flex-wrap items-center gap-3 bg-white border border-slate-200 rounded px-3.5 py-2.5 text-xs">
+              <span class="font-semibold text-slate-700 mr-1">Indikator ISPU:</span>
+              <span class="inline-flex items-center gap-1.5 text-slate-700">
+                <span class="w-3 h-3 rounded-sm bg-emerald-600 inline-block"></span>
+                Baik (0–50)
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-slate-700">
+                <span class="w-3 h-3 rounded-sm bg-amber-500 inline-block"></span>
+                Sedang (51–100)
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-slate-700">
+                <span class="w-3 h-3 rounded-sm bg-red-600 inline-block"></span>
+                Tidak Sehat (101–200)
+              </span>
+            </div>
+          </div>
+          <!-- Primary 4 Region Quick-Access Cards (Tuban, Lamongan, Babat Shortcut, Bojonegoro) -->
+          <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="overview-region-cards">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+      <!-- Interactive GIS Map & District Explorer Container -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Breadcrumb & Map Controls Toolbar -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200 mb-4">
+          <nav aria-label="Breadcrumb" class="flex items-center flex-wrap gap-1.5 text-sm">
+            <button onclick="resetToOverview()" class="font-medium text-blue-900 hover:underline flex items-center gap-1">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+              <span>Wilayah Utama (4 Area)</span>
+            </button>
+            <span id="breadcrumb-sep-1" class="hidden text-slate-400">/</span>
+            <button id="breadcrumb-kabupaten" onclick="drillToCurrentKabupaten()" class="hidden font-medium text-slate-800 hover:text-blue-900"></button>
+            <span id="breadcrumb-sep-2" class="hidden text-slate-400">/</span>
+            <span id="breadcrumb-kecamatan" class="hidden font-semibold text-slate-900"></span>
+          </nav>
+          <div class="flex items-center gap-2">
+            <button id="btn-back-overview" onclick="resetToOverview()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded hover:bg-slate-50 transition-colors">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+              <span>Kembali ke Tingkat Kabupaten</span>
+            </button>
+            <button onclick="recenterMap()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded hover:bg-slate-50 transition-colors" title="Pusatkan Ulang Peta">
+              <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+              <span>Reset Tampilan Peta</span>
+            </button>
+          </div>
+        </div>
+        <!-- 12-Column Grid: Map (8 cols) + Directory / Inspector Sidebar (4 cols) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left/Main Map Column -->
+          <div class="lg:col-span-8 border border-slate-200 rounded bg-white overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-blue-900"></span>
+                <span id="map-mode-title" class="font-semibold text-slate-800">
+                  Tampilan Tingkat Kabupaten &amp; Pintasan Babat
+                </span>
+              </div>
+              <span class="text-slate-500">Klik poligon wilayah pada peta untuk menelusuri kecamatan</span>
+            </div>
+            <!-- Leaflet Map Canvas -->
+            <div class="relative">
+              <div id="gis-map"></div>
+              <!-- Subtle Coordinate & Layer Status Overlay -->
+              <div class="bg-white/95 border-t border-slate-200 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                <div class="flex items-center gap-3">
+                  <span>Proyeksi: <strong>WGS 84 (EPSG:4326)</strong></span>
+                  <span>Basemap: <strong>CartoDB Positron / OSM</strong></span>
+                </div>
+                <div id="map-layer-count" class="font-medium text-slate-700">
+                  Menampilkan: 3 Kabupaten + 1 Pintasan Kecamatan (Babat)
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Right Sidebar: Hierarchical Kecamatan Explorer -->
+          <div class="lg:col-span-4 border border-slate-200 rounded bg-white flex flex-col">
+            <div class="p-4 border-b border-slate-200 bg-slate-50">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-900" id="sidebar-panel-title">Direktori Wilayah (75 Kecamatan)</h2>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600" id="sidebar-count-badge">
+                  3 Kabupaten
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1" id="sidebar-panel-desc">
+                Pilih kabupaten untuk melihat batas seluruh kecamatan, atau cari kecamatan secara langsung.
+              </p>
+              <!-- Filter & Search -->
+              <div class="mt-3 space-y-2">
+                <div class="relative">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                  <input
+                    type="text"
+                    id="kecamatan-search-input"
+                    oninput="handleSidebarSearch()"
+                    placeholder="Cari nama kecamatan (mis. Semanding, Babat)..."
+                    class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:border-blue-900"
+                  />
+                </div>
+                <div class="flex gap-1.5">
+                  <select id="sidebar-kab-filter" onchange="handleSidebarKabFilter()" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded text-slate-700 focus:outline-none focus:border-blue-900">
+                    <option value="ALL">Semua Kabupaten (75 Kecamatan)</option>
+                    <option value="tuban">Kabupaten Tuban (20 Kecamatan)</option>
+                    <option value="lamongan">Kabupaten Lamongan (27 Kecamatan)</option>
+                    <option value="bojonegoro">Kabupaten Bojonegoro (28 Kecamatan)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <!-- Scrollable List of Districts -->
+            <div id="sidebar-district-list" class="divide-y divide-slate-100 max-h-[430px] overflow-y-auto thin-scrollbar">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- =====================================================================
+         SECTION 3, 4 & 6: HALAMAN DETAIL WILAYAH (KECAMATAN DETAIL VIEW)
+    ====================================================================== -->
+    <section id="view-detail" class="view-section hidden">
+      <div class="bg-slate-50 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+          <!-- Back & Breadcrumb Navigation -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2 text-xs text-slate-600">
+              <button onclick="navigateTo('beranda')" class="hover:text-blue-900 font-medium">Beranda</button>
+              <span>/</span>
+              <button id="detail-bc-kab" onclick="backToKabupatenFromDetail()" class="hover:text-blue-900 font-medium">Kabupaten</button>
+              <span>/</span>
+              <span id="detail-bc-kec" class="font-semibold text-slate-900">Kecamatan</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="backToKabupatenFromDetail()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded text-slate-700 hover:bg-slate-50">
+                <i data-lucide="map" class="w-3.5 h-3.5"></i>
+                <span>Lihat di Peta Kecamatan</span>
+              </button>
+              <button onclick="navigateTo('beranda')" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded hover:bg-slate-800">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                <span>Kembali ke Beranda</span>
+              </button>
+            </div>
+          </div>
+          <!-- District Title & Metadata Header -->
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 id="detail-title" class="text-2xl sm:text-3xl font-bold text-slate-900">
+                  Kecamatan Semanding
+                </h1>
+                <span id="detail-babat-tag" class="hidden text-xs font-medium px-2 py-0.5 rounded bg-blue-50 text-blue-900 border border-blue-200">
+                  Pintasan Utama Beranda • Bagian dari Kab. Lamongan
+                </span>
+              </div>
+              <p id="detail-subtitle" class="text-sm text-slate-600 mt-1">
+                Kabupaten Tuban, Provinsi Jawa Timur • Koordinat: -6.9120° LS, 112.0490° BT
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                <span>Data Simulasi Terstruktur (DEMO)</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Clean Two-Column Layout -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- LEFT COLUMN (7 Cols): Current Air Quality Metrics + 7-Day History -->
+          <div class="lg:col-span-7 space-y-6">
+            <!-- Current Status & Primary Metrics Card -->
+            <div class="border border-slate-200 rounded bg-white">
+              <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Kondisi Kualitas Udara Terkini</h2>
+                  <p class="text-xs text-slate-500 mt-0.5" id="detail-updated-at">Waktu pembaruan: —</p>
+                </div>
+                <div id="detail-status-badge" class="px-3 py-1 rounded text-xs font-bold uppercase tracking-wide">
+                  BAIK
+                </div>
+              </div>
+              <div class="p-5">
+                <!-- Key Metrics Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <!-- Nilai ISPU -->
+                  <div class="p-3.5 border border-slate-200 rounded bg-slate-50/60">
+                    <div class="text-xs font-medium text-slate-500">Nilai ISPU</div>
+                    <div class="mt-1 flex items-baseline gap-2">
+                      <span id="detail-ispu" class="text-2xl font-bold text-slate-900">44</span>
+                      <span class="text-xs text-slate-500">Indeks</span>
+                    </div>
+                    <div class="mt-1 text-[11px] text-slate-500">Parameter Kritis: PM2.5</div>
+                  </div>
+                  <!-- PM2.5 -->
+                  <div class="p-3.5 border border-slate-200 rounded bg-slate-50/60">
+                    <div class="text-xs font-medium text-slate-500">Konsentrasi PM2.5</div>
+                    <div class="mt-1 flex items-baseline gap-1.5">
+                      <span id="detail-pm25" class="text-2xl font-bold text-slate-900">14.2</span>
+                      <span class="text-xs text-slate-500">µg/m³</span>
+                    </div>
+                    <div class="mt-1 text-[11px] text-slate-500">Partikulat Halus (&le;2.5 µm)</div>
+                  </div>
+                  <!-- PM10 -->
+                  <div class="p-3.5 border border-slate-200 rounded bg-slate-50/60">
+                    <div class="text-xs font-medium text-slate-500">Konsentrasi PM10</div>
+                    <div class="mt-1 flex items-baseline gap-1.5">
+                      <span id="detail-pm10" class="text-2xl font-bold text-slate-900">31.8</span>
+                      <span class="text-xs text-slate-500">µg/m³</span>
+                    </div>
+                    <div class="mt-1 text-[11px] text-slate-500">Partikulat Kasar (&le;10 µm)</div>
+                  </div>
+                  <!-- Suhu -->
+                  <div class="p-3.5 border border-slate-200 rounded bg-white">
+                    <div class="text-xs font-medium text-slate-500 flex items-center gap-1">
+                      <i data-lucide="thermometer" class="w-3.5 h-3.5 text-slate-400"></i>
+                      <span>Suhu Udara</span>
+                    </div>
+                    <div class="mt-1 flex items-baseline gap-1">
+                      <span id="detail-temp" class="text-xl font-bold text-slate-900">31.4</span>
+                      <span class="text-xs text-slate-500">°C</span>
+                    </div>
+                  </div>
+                  <!-- Kelembapan -->
+                  <div class="p-3.5 border border-slate-200 rounded bg-white">
+                    <div class="text-xs font-medium text-slate-500 flex items-center gap-1">
+                      <i data-lucide="droplets" class="w-3.5 h-3.5 text-slate-400"></i>
+                      <span>Kelembapan Relatif</span>
+                    </div>
+                    <div class="mt-1 flex items-baseline gap-1">
+                      <span id="detail-humidity" class="text-xl font-bold text-slate-900">68</span>
+                      <span class="text-xs text-slate-500">%</span>
+                    </div>
+                  </div>
+                  <!-- Karakteristik Topografi -->
+                  <div class="p-3.5 border border-slate-200 rounded bg-white">
+                    <div class="text-xs font-medium text-slate-500 flex items-center gap-1">
+                      <i data-lucide="compass" class="w-3.5 h-3.5 text-slate-400"></i>
+                      <span>Zona Geografis</span>
+                    </div>
+                    <div id="detail-zone" class="mt-1 text-xs font-semibold text-slate-800 leading-snug">
+                      Perbukitan Kapur &amp; Perkotaan
+                    </div>
+                  </div>
+                </div>
+                <!-- Objective Explanation Box -->
+                <div class="mt-4 p-4 rounded border border-slate-200 bg-slate-50">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Penjelasan Kondisi Udara
+                  </h3>
+                  <p id="detail-explanation" class="text-sm text-slate-700 leading-relaxed">
+                    —
+                  </p>
+                  <p class="mt-2 text-[11px] text-slate-500 border-t border-slate-200 pt-2">
+                    Catatan Metodologi: Satu titik estimasi/sensor tidak mewakili seluruh variasi mikroiklim di seluruh desa dalam satu kecamatan.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <!-- 7-Day Rolling History Embedded Card inside Detail View -->
+            <div class="border border-slate-200 rounded bg-white">
+              <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Riwayat Kualitas Udara (7 Hari Berjalan)</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Data historis tersimpan otomatis di penyimpanan lokal (arsip tetap terjaga saat berganti hari)</p>
+                </div>
+                <!-- Date Navigation Controls -->
+                <div class="flex items-center gap-1.5">
+                  <button onclick="shiftDetailHistoryDate(-1)" class="p-1.5 border border-slate-300 rounded text-slate-700 hover:bg-slate-50" title="Tanggal Sebelumnya">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                  </button>
+                  <input type="date" id="detail-history-date-picker" onchange="selectDetailHistoryDate(this.value)" class="px-2.5 py-1 text-xs border border-slate-300 rounded text-slate-800 bg-white" />
+                  <button onclick="shiftDetailHistoryDate(1)" class="p-1.5 border border-slate-300 rounded text-slate-700 hover:bg-slate-50" title="Tanggal Berikutnya">
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="p-5">
+                <!-- Selected Date Highlight Banner -->
+                <div id="detail-selected-day-summary" class="mb-4 p-3 rounded border border-blue-200 bg-blue-50/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <!-- Populated dynamically -->
+                </div>
+                <!-- 7-Day Line Chart -->
+                <div class="h-60 w-full">
+                  <canvas id="detail-history-chart"></canvas>
+                </div>
+                <!-- Daily Records Table -->
+                <div class="mt-4 overflow-x-auto border border-slate-200 rounded">
+                  <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="bg-slate-50 text-slate-600 font-semibold">
+                      <tr>
+                        <th class="px-3 py-2 text-left">Tanggal</th>
+                        <th class="px-3 py-2 text-left">Waktu Ukur</th>
+                        <th class="px-3 py-2 text-right">ISPU</th>
+                        <th class="px-3 py-2 text-right">PM2.5 (µg/m³)</th>
+                        <th class="px-3 py-2 text-center">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="detail-history-tbody" class="divide-y divide-slate-100 bg-white">
+                      <!-- Populated dynamically -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- RIGHT COLUMN (5 Cols): Informasi Lingkungan (3 Structured Sections) -->
+          <div class="lg:col-span-5 space-y-5">
+            <div class="border border-slate-200 rounded bg-white">
+              <div class="px-5 py-4 border-b border-slate-200 bg-slate-50">
+                <h2 class="text-base font-bold text-slate-900">Informasi Lingkungan Wilayah</h2>
+                <p id="detail-env-context-note" class="text-xs text-slate-600 mt-0.5">
+                  Analisis faktor lingkungan kontekstual berbasis karakteristik tata guna lahan setempat.
+                </p>
+              </div>
+              <div class="divide-y divide-slate-200">
+                <!-- 1. Penyebab Polusi -->
+                <div class="p-5">
+                  <div class="flex items-center gap-2 mb-2.5">
+                    <span class="w-6 h-6 rounded bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
+                      <i data-lucide="factory" class="w-3.5 h-3.5"></i>
+                    </span>
+                    <h3 class="text-sm font-bold text-slate-900">1. Potensi Penyebab Polusi</h3>
+                  </div>
+                  <p id="detail-cause-intro" class="text-xs text-slate-600 mb-3 leading-relaxed">
+                    Faktor sumber emisi potensial yang umum memengaruhi dinamika partikulat udara di wilayah ini:
+                  </p>
+                  <ul class="space-y-2 text-xs text-slate-700" id="detail-causes-list">
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0"></span>
+                      <span><strong>Emisi kendaraan:</strong> Arus transportasi jalan raya penghubung antarkecamatan maupun jalur logistik regional.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0"></span>
+                      <span><strong>Aktivitas industri &amp; pengolahan:</strong> Kegiatan produksi, pergudangan, atau pengolahan material sesuai zonasi tata ruang setempat.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0"></span>
+                      <span><strong>Pembakaran sampah:</strong> Pembakaran terbuka limbah domestik maupun sisa jerami/pertanian pada musim kemarau.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0"></span>
+                      <span><strong>Debu jalanan:</strong> Resuspensi partikel tanah kering dan material permukaan jalan saat kelembapan rendah.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0"></span>
+                      <span><strong>Aktivitas konstruksi:</strong> Pekerjaan infrastruktur jalan, drainase, maupun pembangunan fasilitas permukiman.</span>
+                    </li>
+                  </ul>
+                </div>
+                <!-- 2. Dampak Polusi -->
+                <div class="p-5">
+                  <div class="flex items-center gap-2 mb-2.5">
+                    <span class="w-6 h-6 rounded bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
+                      <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                    </span>
+                    <h3 class="text-sm font-bold text-slate-900">2. Dampak Polusi Udara</h3>
+                  </div>
+                  <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+                    Apabila konsentrasi partikulat PM2.5 dan PM10 meningkat melewati ambang batas baku mutu, potensi dampak yang perlu diwaspadai meliputi:
+                  </p>
+                  <ul class="space-y-2 text-xs text-slate-700">
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0"></span>
+                      <span><strong>Gangguan pernapasan:</strong> Iritasi saluran napas atas, batuk, serta peningkatan kerentanan bagi penderita asma dan ISPA.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0"></span>
+                      <span><strong>Iritasi mata:</strong> Mata perih, kering, atau memerah akibat paparan debu halus dan asap pembakaran di ruang terbuka.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0"></span>
+                      <span><strong>Penurunan kualitas lingkungan:</strong> Berkurangnya jarak pandang (visibilitas) dan akumulasi debu pada vegetasi maupun permukiman.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0"></span>
+                      <span><strong>Risiko kesehatan masyarakat:</strong> Penurunan kenyamanan aktivitas luar ruang terutama bagi kelompok sensitif (anak-anak, lansia, ibu hamil).</span>
+                    </li>
+                  </ul>
+                </div>
+                <!-- 3. Pencegahan -->
+                <div class="p-5">
+                  <div class="flex items-center gap-2 mb-2.5">
+                    <span class="w-6 h-6 rounded bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
+                      <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    </span>
+                    <h3 class="text-sm font-bold text-slate-900">3. Langkah Pencegahan &amp; Mitigasi</h3>
+                  </div>
+                  <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+                    Upaya pengendalian bersama antara masyarakat dan pemangku kepentingan daerah untuk menjaga kualitas udara tetap sehat:
+                  </p>
+                  <ul class="space-y-2 text-xs text-slate-700">
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-blue-900 mt-1.5 shrink-0"></span>
+                      <span><strong>Mengurangi pembakaran sampah:</strong> Mengelola sampah rumah tangga dan limbah pertanian melalui pemilahan atau kompos tanpa dibakar terbuka.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-blue-900 mt-1.5 shrink-0"></span>
+                      <span><strong>Mengurangi emisi kendaraan:</strong> Melakukan uji emisi berkala, merawat mesin kendaraan, serta menggunakan transportasi bersama bila memungkinkan.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-blue-900 mt-1.5 shrink-0"></span>
+                      <span><strong>Memperbanyak ruang hijau:</strong> Penanaman pohon peneduh di koridor jalan utama, kawasan permukiman, dan sempadan kawasan industri.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-blue-900 mt-1.5 shrink-0"></span>
+                      <span><strong>Menjaga kebersihan lingkungan:</strong> Penyiraman berkala pada area konstruksi atau jalan berdebu serta penggunaan masker saat indeks udara meningkat.</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- =====================================================================
+         SECTION 5: STATISTIK & PERINGKAT KUALITAS UDARA
+    ====================================================================== -->
+    <section id="view-statistik" class="view-section hidden">
+      <div class="bg-slate-50 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <h1 class="text-2xl font-bold text-slate-900">Statistik &amp; Peringkat Kualitas Udara</h1>
+          <p class="text-sm text-slate-600 mt-1">
+            Perbandingan agregat ISPU, distribusi kategori udara, dan peringkat seluruh 75 kecamatan di Kabupaten Tuban, Lamongan (termasuk Babat), dan Bojonegoro.
+          </p>
+        </div>
+      </div>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <!-- Top 3 Summary KPI Cards: Terbaik, Sedang, Terburuk -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="stats-kpi-cards">
+          <!-- Populated dynamically -->
+        </div>
+        <!-- Visual Percentage Breakdown Bar -->
+        <div class="border border-slate-200 rounded bg-white p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Distribusi Persentase Kategori Kualitas Udara (75 Kecamatan)</h2>
+              <p class="text-xs text-slate-500">Proporsi wilayah berdasarkan status ISPU saat ini</p>
+            </div>
+            <div id="stats-percentage-legend" class="flex flex-wrap items-center gap-4 text-xs font-medium">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+          <div id="stats-percentage-bar" class="w-full h-5 rounded overflow-hidden flex bg-slate-100 border border-slate-200">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+        <!-- Comparative Charts Row: Bar Chart & Line Chart -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Bar Chart: Rata-rata & Rentang ISPU Antar Kabupaten -->
+          <div class="border border-slate-200 rounded bg-white p-5">
+            <h2 class="text-sm font-bold text-slate-900">Perbandingan Rata-rata ISPU &amp; PM2.5 Antarwilayah</h2>
+            <p class="text-xs text-slate-500 mb-4">Kabupaten Tuban, Kabupaten Lamongan, Kecamatan Babat, dan Kabupaten Bojonegoro</p>
+            <div class="h-64">
+              <canvas id="stats-bar-chart"></canvas>
+            </div>
+          </div>
+          <!-- Line Chart: Tren 7 Hari Antarwilayah -->
+          <div class="border border-slate-200 rounded bg-white p-5">
+            <h2 class="text-sm font-bold text-slate-900">Tren Rata-rata ISPU 7 Hari Terakhir Antarwilayah</h2>
+            <p class="text-xs text-slate-500 mb-4">Perbandingan fluktuasi harian regional Jawa Timur bagian utara</p>
+            <div class="h-64">
+              <canvas id="stats-line-chart"></canvas>
+            </div>
+          </div>
+        </div>
+        <!-- Full 75 Kecamatan Comparison Table -->
+        <div class="border border-slate-200 rounded bg-white">
+          <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Tabel Peringkat &amp; Perbandingan Seluruh Kecamatan</h2>
+              <p class="text-xs text-slate-500">Klik baris kecamatan untuk membuka halaman detail wilayah dan riwayat 7 hari</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="stats-filter-kab" onchange="renderStatsTable()" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white text-slate-700">
+                <option value="ALL">Semua Kabupaten</option>
+                <option value="tuban">Kabupaten Tuban</option>
+                <option value="lamongan">Kabupaten Lamongan</option>
+                <option value="bojonegoro">Kabupaten Bojonegoro</option>
+              </select>
+              <select id="stats-filter-status" onchange="renderStatsTable()" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white text-slate-700">
+                <option value="ALL">Semua Kategori</option>
+                <option value="Baik">Baik (0–50)</option>
+                <option value="Sedang">Sedang (51–100)</option>
+                <option value="Tidak Sehat">Tidak Sehat (101–200)</option>
+              </select>
+              <select id="stats-sort-by" onchange="renderStatsTable()" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white text-slate-700">
+                <option value="ispu-asc">Urutkan: ISPU Terendah (Terbaik)</option>
+                <option value="ispu-desc">Urutkan: ISPU Tertinggi</option>
+                <option value="name-asc">Urutkan: Nama Kecamatan (A–Z)</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 text-slate-700 font-semibold">
+                <tr>
+                  <th class="px-4 py-3 text-left w-12">No</th>
+                  <th class="px-4 py-3 text-left">Kecamatan</th>
+                  <th class="px-4 py-3 text-left">Kabupaten</th>
+                  <th class="px-4 py-3 text-right">ISPU</th>
+                  <th class="px-4 py-3 text-right">PM2.5 (µg/m³)</th>
+                  <th class="px-4 py-3 text-right">PM10 (µg/m³)</th>
+                  <th class="px-4 py-3 text-center">Kategori</th>
+                  <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="stats-table-tbody" class="divide-y divide-slate-100 bg-white">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- =====================================================================
+         SECTION 6: RIWAYAT KUALITAS UDARA (DEDICATED 7-DAY ROLLING VIEW)
+    ====================================================================== -->
+    <section id="view-riwayat" class="view-section hidden">
+      <div class="bg-slate-50 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">Riwayat &amp; Arsip Kualitas Udara (7 Hari Berjalan)</h1>
+              <p class="text-sm text-slate-600 mt-1">
+                Sistem pencatatan historis 7 hari berjalan berbasis penyimpanan lokal persisten. Data hari sebelumnya tetap diarsipkan dan dapat ditelusuri.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 text-xs bg-white border border-slate-200 rounded px-3 py-2">
+              <i data-lucide="database" class="w-4 h-4 text-blue-900"></i>
+              <span>Status Arsip Lokal: <strong id="archive-days-count" class="text-slate-900">14 Hari Tersimpan</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <!-- Control Bar: Select Wilayah + Calendar Date + Prev/Next Day Buttons -->
+        <div class="border border-slate-200 rounded bg-white p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <label for="riwayat-district-select" class="text-xs font-semibold text-slate-700">Pilih Wilayah:</label>
+            <select id="riwayat-district-select" onchange="renderDedicatedHistoryView()" class="px-3 py-2 text-xs border border-slate-300 rounded bg-white text-slate-900 font-medium min-w-[260px]">
+              <!-- Populated with all 75 kecamatan -->
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="shiftDedicatedHistoryDate(-1)" class="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium border border-slate-300 rounded bg-white text-slate-700 hover:bg-slate-50">
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+              <span>Tanggal Sebelumnya</span>
+            </button>
+            <div class="flex items-center gap-1.5 border border-slate-300 rounded px-2.5 py-1.5 bg-slate-50">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-500"></i>
+              <input type="date" id="riwayat-date-picker" onchange="renderDedicatedHistoryView()" class="text-xs bg-transparent text-slate-900 font-medium focus:outline-none" />
+            </div>
+            <button onclick="shiftDedicatedHistoryDate(1)" class="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium border border-slate-300 rounded bg-white text-slate-700 hover:bg-slate-50">
+              <span>Tanggal Berikutnya</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+        <!-- Selected Date Measurement Card + 7-Day Trend Chart -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 border border-slate-200 rounded bg-white p-5 flex flex-col justify-between" id="riwayat-selected-card">
+            <!-- Populated dynamically -->
+          </div>
+          <div class="lg:col-span-8 border border-slate-200 rounded bg-white p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Grafik Perubahan Kualitas Udara (Jendela 7 Hari)</h2>
+                <p class="text-xs text-slate-500" id="riwayat-chart-subtitle">Menampilkan tren harian ISPU dan PM2.5 (µg/m³)</p>
+              </div>
+            </div>
+            <div class="h-64">
+              <canvas id="riwayat-main-chart"></canvas>
+            </div>
+          </div>
+        </div>
+        <!-- 7-Day Rolling Table + Older Archive Records -->
+        <div class="border border-slate-200 rounded bg-white overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-slate-900">Rincian Pengukuran Harian (7 Hari Berjalan &amp; Arsip Tersimpan)</h2>
+            <span class="text-xs text-slate-500">Klik baris tanggal untuk memfokuskan ringkasan harian</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 text-slate-700 font-semibold">
+                <tr>
+                  <th class="px-4 py-3 text-left">Tanggal</th>
+                  <th class="px-4 py-3 text-left">Periode</th>
+                  <th class="px-4 py-3 text-left">Waktu Pengukuran</th>
+                  <th class="px-4 py-3 text-right">Nilai ISPU</th>
+                  <th class="px-4 py-3 text-right">PM2.5 (µg/m³)</th>
+                  <th class="px-4 py-3 text-right">PM10 (µg/m³)</th>
+                  <th class="px-4 py-3 text-center">Kategori Kualitas Udara</th>
+                </tr>
+              </thead>
+              <tbody id="riwayat-table-tbody" class="divide-y divide-slate-100 bg-white">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- =====================================================================
+         SECTION 7: PANDUAN ISPU & STANDAR PARAMETER
+    ====================================================================== -->
+    <section id="view-panduan" class="view-section hidden">
+      <div class="bg-slate-50 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <h1 class="text-2xl font-bold text-slate-900">Panduan Indeks Standar Pencemar Udara (ISPU)</h1>
+          <p class="text-sm text-slate-600 mt-1">
+            Acuan interpretasi kategori kualitas udara nasional berdasarkan Peraturan Menteri Lingkungan Hidup dan Kehutanan RI Nomor P.14/MENLHK/SETJEN/KUM.1/7/2020.
+          </p>
+        </div>
+      </div>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <!-- Official ISPU Category Table -->
+        <div class="border border-slate-200 rounded bg-white overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200">
+            <h2 class="text-base font-bold text-slate-900">Tabel Kategori dan Rentang Nilai ISPU</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+              <thead class="bg-slate-50 text-slate-700 font-semibold">
+                <tr>
+                  <th class="px-4 py-3 text-left">Kategori</th>
+                  <th class="px-4 py-3 text-left">Rentang ISPU</th>
+                  <th class="px-4 py-3 text-left">Warna Indikator</th>
+                  <th class="px-4 py-3 text-left">Penjelasan &amp; Rekomendasi Kesehatan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <tr>
+                  <td class="px-4 py-3.5 font-bold text-emerald-700">Baik</td>
+                  <td class="px-4 py-3.5 font-mono">0 – 50</td>
+                  <td class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-medium"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-600"></span>Hijau</span></td>
+                  <td class="px-4 py-3.5 text-slate-700">Tingkat mutu udara yang sangat baik, tidak memberikan efek negatif terhadap manusia, hewan, dan tumbuhan. Aktivitas luar ruang dapat dilakukan secara normal.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3.5 font-bold text-amber-700">Sedang</td>
+                  <td class="px-4 py-3.5 font-mono">51 – 100</td>
+                  <td class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>Kuning</span></td>
+                  <td class="px-4 py-3.5 text-slate-700">Tingkat mutu udara masih dapat diterima pada kesehatan manusia, hewan, dan tumbuhan. Kelompok sensitif disarankan mengurangi aktivitas fisik berat yang terlalu lama di luar ruangan.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3.5 font-bold text-red-700">Tidak Sehat</td>
+                  <td class="px-4 py-3.5 font-mono">101 – 200</td>
+                  <td class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-red-50 text-red-800 border border-red-200 text-xs font-medium"><span class="w-2.5 h-2.5 rounded-sm bg-red-600"></span>Merah</span></td>
+                  <td class="px-4 py-3.5 text-slate-700">Tingkat mutu udara yang bersifat merugikan pada manusia, hewan, dan tumbuhan. Masyarakat umum disarankan mengurangi aktivitas luar ruang dan menggunakan masker pelindung partikulat.</td>
+                </tr>
+                <tr class="bg-slate-50/50">
+                  <td class="px-4 py-3.5 font-bold text-slate-800">Sangat Tidak Sehat</td>
+                  <td class="px-4 py-3.5 font-mono">201 – 300</td>
+                  <td class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-slate-200 text-slate-800 text-xs font-medium">Hitam / Ungu Tua</span></td>
+                  <td class="px-4 py-3.5 text-slate-600">Tingkat mutu udara yang dapat meningkatkan risiko kesehatan pada sejumlah segmen populasi yang terpapar. Hindari aktivitas luar ruangan.</td>
+                </tr>
+                <tr class="bg-slate-50/50">
+                  <td class="px-4 py-3.5 font-bold text-slate-800">Berbahaya</td>
+                  <td class="px-4 py-3.5 font-mono">&gt; 300</td>
+                  <td class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-slate-900 text-white text-xs font-medium">Hitam Pekat</span></td>
+                  <td class="px-4 py-3.5 text-slate-600">Tingkat mutu udara yang dapat merugikan kesehatan serius pada populasi dan memerlukan penanganan darurat lingkungan.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <!-- Parameter Definitions -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="border border-slate-200 rounded bg-white p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-2">Partikulat Halus (PM2.5)</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              PM2.5 adalah partikel udara berukuran lebih kecil dari atau sama dengan 2,5 mikrometer (sekitar 30 kali lebih kecil dari diameter rambut manusia). Karena ukurannya yang sangat halus, partikel ini dapat terhirup hingga ke alveoli paru-paru. Sumber umumnya meliputi pembakaran bahan bakar kendaraan bermotor, pembakaran sampah terbuka, serta emisi industri.
+            </p>
+          </div>
+          <div class="border border-slate-200 rounded bg-white p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-2">Partikulat Kasar (PM10)</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              PM10 adalah partikel udara berukuran lebih kecil dari atau sama dengan 10 mikrometer. Partikel ini umumnya berasal dari debu jalanan yang terangkat kendaraan, aktivitas konstruksi, penggalian atau pengolahan material batuan/kapur, serta hembusan angin pada lahan kering.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- =====================================================================
+         SECTION 8: TENTANG PLATFORM & TRANSPARANSI DATA
+    ====================================================================== -->
+    <section id="view-tentang" class="view-section hidden">
+      <div class="bg-slate-50 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <h1 class="text-2xl font-bold text-slate-900">Tentang Nusantara AirMap</h1>
+          <p class="text-sm text-slate-600 mt-1">
+            Arsitektur sistem informasi geografis pemantauan kualitas udara regional untuk Kabupaten Tuban, Kabupaten Lamongan, Babat, dan Kabupaten Bojonegoro.
+          </p>
+        </div>
+      </div>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 space-y-6">
+            <div class="border border-slate-200 rounded bg-white p-5 space-y-3">
+              <h2 class="text-base font-bold text-slate-900">Tujuan Pengembangan Platform</h2>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                <strong>Nusantara AirMap</strong> dirancang sebagai purwarupa operasional sistem informasi geografis (GIS) pemantauan lingkungan tingkat kabupaten/kecamatan di koridor utara Jawa Timur. Platform ini memetakan seluruh 75 kecamatan yang terdiri dari 20 kecamatan di Kabupaten Tuban, 27 kecamatan di Kabupaten Lamongan (dengan akses cepat ke Kecamatan Babat sebagai simpul transportasi strategis), dan 28 kecamatan di Kabupaten Bojonegoro.
+              </p>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Sistem ini mengutamakan keterbacaan spasial bertingkat, penyajian data yang objektif, serta pencatatan riwayat tujuh hari berjalan agar masyarakat, akademisi, maupun instansi daerah dapat memantau dinamika kualitas udara secara terstruktur.
+              </p>
+            </div>
+            <div class="border border-slate-200 rounded bg-white p-5 space-y-3">
+              <h2 class="text-base font-bold text-slate-900">Kebijakan Transparansi &amp; Batasan Data</h2>
+              <div class="p-3.5 rounded bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+                <strong>Pernyataan Penting:</strong> Seluruh angka ISPU, PM2.5, PM10, suhu, dan kelembapan yang ditampilkan saat ini berstatus <strong>DATA DEMO / SIMULASI TERSTRUKTUR</strong>. Platform ini tidak mengklaim nilai simulasi tersebut sebagai pengukuran real-time dari stasiun pemantau udara ambien resmi (AQMS) KLHK atau BMKG.
+              </div>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-600 list-disc pl-5">
+                <li><strong>Representasi Spasial:</strong> Dalam pemantauan kualitas udara nyata, satu titik sensor pemantau tidak dapat dianggap mewakili kondisi udara di seluruh desa/kelurahan dalam satu kecamatan secara mutlak karena pengaruh arah angin, topografi, dan sumber emisi lokal.</li>
+                <li><strong>Kesiapan Integrasi API:</strong> Skema data telah disesuaikan dengan format baku mutu ISPU KLHK RI (Permen LHK No. P.14/2020) sehingga siap dihubungkan dengan API resmi AQMS KLHK, BMKG, maupun jaringan sensor lingkungan terverifikasi.</li>
+                <li><strong>Objektivitas Informasi Lingkungan:</strong> Deskripsi faktor penyebab polusi pada setiap kecamatan disusun secara kontekstual dan edukatif tanpa menuduh pihak atau industri tertentu melakukan pencemaran tanpa bukti pengukuran hukum yang sah.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="border border-slate-200 rounded bg-white p-5 space-y-4 h-fit">
+            <h2 class="text-sm font-bold text-slate-900 border-b border-slate-200 pb-2.5">Spesifikasi Teknis Sistem</h2>
+            <dl class="space-y-3 text-xs">
+              <div>
+                <dt class="text-slate-500">Cakupan Wilayah</dt>
+                <dd class="font-semibold text-slate-900 mt-0.5">3 Kabupaten • 75 Kecamatan (Jawa Timur)</dd>
+              </div>
+              <div>
+                <dt class="text-slate-500">Mesin Pemetaan GIS</dt>
+                <dd class="font-semibold text-slate-900 mt-0.5">Leaflet.js + GeoJSON Multi-Level Polygons</dd>
+              </div>
+              <div>
+                <dt class="text-slate-500">Visualisasi Statistik</dt>
+                <dd class="font-semibold text-slate-900 mt-0.5">Chart.js (Grafik Garis &amp; Grafik Batang)</dd>
+              </div>
+              <div>
+                <dt class="text-slate-500">Persistensi Riwayat</dt>
+                <dd class="font-semibold text-slate-900 mt-0.5">7-Day Rolling Window + LocalStorage Archive</dd>
+              </div>
+              <div>
+                <dt class="text-slate-500">Standar Indeks</dt>
+                <dd class="font-semibold text-slate-900 mt-0.5">ISPU KLHK RI (PM2.5 &amp; PM10)</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <!-- FOOTER -->
+  <footer class="bg-slate-50 border-t border-slate-200 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-500">
+      <div>
+        <strong class="text-slate-800">Nusantara AirMap</strong> — Sistem Informasi Geografis Pemantauan Kualitas Udara (Tuban • Lamongan • Babat • Bojonegoro).
+      </div>
+      <div>
+        Standar Acuan: ISPU KLHK RI • Status Data: <span class="font-semibold text-amber-700">Simulasi Terstruktur (DEMO)</span>
+      </div>
+    </div>
+  </footer>
+  <!-- =========================================================================
+       APPLICATION LOGIC, GEOSPATIAL DATASET (75 KECAMATAN), & PERSISTENT STORAGE
+  ========================================================================== -->
+  <script>
+    /**
+     * 1. STRUCTURED GEOSPATIAL & ENVIRONMENTAL DATASET
+     * Covers all 20 Kecamatan of Kab. Tuban, 27 Kecamatan of Kab. Lamongan (incl. Babat),
+     * and 28 Kecamatan of Kab. Bojonegoro with realistic coordinates, Voronoi-tessellated
+     * district polygons inside accurate regency boundaries, and realistic baseline metrics.
+     */
+    const KABUPATEN_META = {
+      tuban: {
+        id: 'tuban',
+        name: 'Kabupaten Tuban',
+        shortName: 'Tuban',
+        center: [-6.935, 111.965],
+        zoom: 10,
+        description: 'Wilayah pesisir utara Jawa Timur dan perbukitan kapur Kendeng Utara (20 Kecamatan).'
+      },
+      lamongan: {
+        id: 'lamongan',
+        name: 'Kabupaten Lamongan',
+        shortName: 'Lamongan',
+        center: [-7.085, 112.315],
+        zoom: 10,
+        description: 'Koridor Pantura timur hingga dataran aluvial Bengawan Solo & selatan (27 Kecamatan).'
+      },
+      bojonegoro: {
+        id: 'bojonegoro',
+        name: 'Kabupaten Bojonegoro',
+        shortName: 'Bojonegoro',
+        center: [-7.215, 111.845],
+        zoom: 10,
+        description: 'Cekungan lembah Bengawan Solo dan perbukitan selatan Jawa Timur (28 Kecamatan).'
+      }
+    };
+    // Complete 75 Kecamatan Directory with accurate geographic coordinates & zone profiles
+    const RAW_DISTRICTS = [
+      // ================= KABUPATEN TUBAN (20 Kecamatan) =================
+      { id: 'tuban-bancar', name: 'Bancar', kab: 'tuban', lat: -6.805, lng: 111.745, ispu: 42, pm25: 12.6, pm10: 28.4, temp: 30.8, hum: 72, zone: 'Pesisir Pantura Barat' },
+      { id: 'tuban-bangilan', name: 'Bangilan', kab: 'tuban', lat: -6.968, lng: 111.735, ispu: 45, pm25: 13.5, pm10: 30.1, temp: 31.0, hum: 70, zone: 'Perbukitan & Pertanian' },
+      { id: 'tuban-grabagan', name: 'Grabagan', kab: 'tuban', lat: -7.022, lng: 112.012, ispu: 39, pm25: 11.4, pm10: 26.2, temp: 30.2, hum: 73, zone: 'Perbukitan Kapur Selatan' },
+      { id: 'tuban-jatirogo', name: 'Jatirogo', kab: 'tuban', lat: -6.885, lng: 111.665, ispu: 53, pm25: 16.4, pm10: 35.8, temp: 31.3, hum: 68, zone: 'Simpul Perdagangan Barat' },
+      { id: 'tuban-jenu', name: 'Jenu', kab: 'tuban', lat: -6.855, lng: 111.985, ispu: 66, pm25: 21.8, pm10: 44.5, temp: 31.9, hum: 66, zone: 'Pesisir & Koridor Industri' },
+      { id: 'tuban-kenduruan', name: 'Kenduruan', kab: 'tuban', lat: -6.925, lng: 111.615, ispu: 38, pm25: 11.1, pm10: 24.9, temp: 30.4, hum: 74, zone: 'Perbatasan & Kehutanan' },
+      { id: 'tuban-kerek', name: 'Kerek', kab: 'tuban', lat: -6.912, lng: 111.885, ispu: 62, pm25: 19.9, pm10: 42.3, temp: 31.7, hum: 66, zone: 'Perbukitan Kapur & Industri' },
+      { id: 'tuban-merakurak', name: 'Merakurak', kab: 'tuban', lat: -6.892, lng: 111.965, ispu: 58, pm25: 18.2, pm10: 39.4, temp: 31.5, hum: 67, zone: 'Transisi Perkotaan & Kapur' },
+      { id: 'tuban-montong', name: 'Montong', kab: 'tuban', lat: -6.968, lng: 111.885, ispu: 44, pm25: 13.1, pm10: 29.0, temp: 30.6, hum: 71, zone: 'Dataran Tinggi Kapur' },
+      { id: 'tuban-palang', name: 'Palang', kab: 'tuban', lat: -6.905, lng: 112.115, ispu: 55, pm25: 17.1, pm10: 36.5, temp: 31.4, hum: 69, zone: 'Pesisir Timur & Permukiman' },
+      { id: 'tuban-parengan', name: 'Parengan', kab: 'tuban', lat: -7.058, lng: 111.825, ispu: 43, pm25: 12.8, pm10: 28.7, temp: 31.1, hum: 70, zone: 'Pertanian Lembah Selatan' },
+      { id: 'tuban-plumpang', name: 'Plumpang', kab: 'tuban', lat: -7.032, lng: 112.125, ispu: 51, pm25: 15.6, pm10: 33.9, temp: 31.5, hum: 69, zone: 'Dataran Aluvial Bengawan' },
+      { id: 'tuban-rengel', name: 'Rengel', kab: 'tuban', lat: -7.052, lng: 112.015, ispu: 49, pm25: 14.9, pm10: 32.4, temp: 31.2, hum: 70, zone: 'Perbukitan & Pertanian' },
+      { id: 'tuban-semanding', name: 'Semanding', kab: 'tuban', lat: -6.935, lng: 112.045, ispu: 56, pm25: 17.5, pm10: 37.8, temp: 31.6, hum: 67, zone: 'Perkotaan & Perbukitan Kapur' },
+      { id: 'tuban-senori', name: 'Senori', kab: 'tuban', lat: -7.008, lng: 111.745, ispu: 41, pm25: 12.2, pm10: 27.1, temp: 30.8, hum: 72, zone: 'Perbukitan Barat Daya' },
+      { id: 'tuban-singgahan', name: 'Singgahan', kab: 'tuban', lat: -6.988, lng: 111.805, ispu: 42, pm25: 12.5, pm10: 27.9, temp: 30.7, hum: 71, zone: 'Perbukitan & Wanawisata' },
+      { id: 'tuban-soko', name: 'Soko', kab: 'tuban', lat: -7.088, lng: 111.925, ispu: 48, pm25: 14.6, pm10: 31.8, temp: 31.4, hum: 69, zone: 'Bantaran Bengawan Solo' },
+      { id: 'tuban-tambakboyo', name: 'Tambakboyo', kab: 'tuban', lat: -6.825, lng: 111.865, ispu: 54, pm25: 16.8, pm10: 35.9, temp: 31.3, hum: 69, zone: 'Pesisir Pantura Tengah' },
+      { id: 'tuban-tuban', name: 'Tuban', kab: 'tuban', lat: -6.895, lng: 112.055, ispu: 63, pm25: 20.4, pm10: 43.1, temp: 31.8, hum: 66, zone: 'Pusat Perkotaan & Pelabuhan' },
+      { id: 'tuban-widang', name: 'Widang', kab: 'tuban', lat: -7.075, lng: 112.165, ispu: 57, pm25: 17.9, pm10: 38.2, temp: 31.7, hum: 68, zone: 'Koridor Jembatan Babat–Widang' },
+      // ================= KABUPATEN LAMONGAN (27 Kecamatan) =================
+      { id: 'lamongan-babat', name: 'Babat', kab: 'lamongan', lat: -7.105, lng: 112.175, ispu: 68, pm25: 22.4, pm10: 46.2, temp: 32.0, hum: 65, zone: 'Simpul Transportasi & Perdagangan', isBabatShortcut: true },
+      { id: 'lamongan-bluluk', name: 'Bluluk', kab: 'lamongan', lat: -7.285, lng: 112.125, ispu: 37, pm25: 10.9, pm10: 24.5, temp: 30.3, hum: 73, zone: 'Perbukitan Selatan & Hutan' },
+      { id: 'lamongan-brondong', name: 'Brondong', kab: 'lamongan', lat: -6.895, lng: 112.265, ispu: 56, pm25: 17.4, pm10: 37.0, temp: 31.5, hum: 69, zone: 'Pesisir Utara & Pelabuhan Perikanan' },
+      { id: 'lamongan-deket', name: 'Deket', kab: 'lamongan', lat: -7.115, lng: 112.455, ispu: 64, pm25: 20.8, pm10: 43.9, temp: 31.9, hum: 66, zone: 'Koridor Jalan Nasional Timur' },
+      { id: 'lamongan-glagah', name: 'Glagah', kab: 'lamongan', lat: -7.055, lng: 112.475, ispu: 46, pm25: 13.9, pm10: 30.5, temp: 31.1, hum: 72, zone: 'Pertanian Rawa & Tambak' },
+      { id: 'lamongan-kalitengah', name: 'Kalitengah', kab: 'lamongan', lat: -7.025, lng: 112.375, ispu: 44, pm25: 13.2, pm10: 29.1, temp: 31.0, hum: 72, zone: 'Dataran Aluvial Bengawan' },
+      { id: 'lamongan-karangbinangun', name: 'Karangbinangun', kab: 'lamongan', lat: -7.015, lng: 112.465, ispu: 43, pm25: 12.9, pm10: 28.4, temp: 30.9, hum: 73, zone: 'Bantaran Bengawan Timur' },
+      { id: 'lamongan-karanggeneng', name: 'Karanggeneng', kab: 'lamongan', lat: -7.015, lng: 112.315, ispu: 45, pm25: 13.6, pm10: 29.8, temp: 31.1, hum: 71, zone: 'Pertanian Irigasi Tengah' },
+      { id: 'lamongan-kedungpring', name: 'Kedungpring', kab: 'lamongan', lat: -7.185, lng: 112.205, ispu: 44, pm25: 13.3, pm10: 29.3, temp: 31.0, hum: 70, zone: 'Pertanian Tengah Barat' },
+      { id: 'lamongan-kembangbahu', name: 'Kembangbahu', kab: 'lamongan', lat: -7.175, lng: 112.375, ispu: 47, pm25: 14.3, pm10: 31.2, temp: 31.2, hum: 69, zone: 'Pertanian & Permukiman' },
+      { id: 'lamongan-lamongan', name: 'Lamongan', kab: 'lamongan', lat: -7.125, lng: 112.415, ispu: 67, pm25: 22.1, pm10: 45.6, temp: 32.1, hum: 65, zone: 'Pusat Pemerintahan & Perkotaan' },
+      { id: 'lamongan-laren', name: 'Laren', kab: 'lamongan', lat: -6.995, lng: 112.235, ispu: 46, pm25: 13.8, pm10: 30.4, temp: 31.2, hum: 71, zone: 'Bantaran Bengawan Solo' },
+      { id: 'lamongan-maduran', name: 'Maduran', kab: 'lamongan', lat: -6.985, lng: 112.285, ispu: 43, pm25: 12.8, pm10: 28.3, temp: 31.0, hum: 71, zone: 'Pertanian Dataran Rendah' },
+      { id: 'lamongan-mantup', name: 'Mantup', kab: 'lamongan', lat: -7.255, lng: 112.355, ispu: 45, pm25: 13.5, pm10: 29.7, temp: 30.9, hum: 70, zone: 'Perbukitan Kapur Tenggara' },
+      { id: 'lamongan-modo', name: 'Modo', kab: 'lamongan', lat: -7.215, lng: 112.145, ispu: 41, pm25: 12.1, pm10: 26.8, temp: 30.7, hum: 71, zone: 'Perbukitan & Pertanian Barat' },
+      { id: 'lamongan-ngimbang', name: 'Ngimbang', kab: 'lamongan', lat: -7.265, lng: 112.235, ispu: 46, pm25: 13.9, pm10: 30.6, temp: 30.8, hum: 70, zone: 'Simpul Koridor Selatan' },
+      { id: 'lamongan-paciran', name: 'Paciran', kab: 'lamongan', lat: -6.885, lng: 112.355, ispu: 59, pm25: 18.6, pm10: 39.8, temp: 31.6, hum: 68, zone: 'Pesisir Pantura & Wisata Bahari' },
+      { id: 'lamongan-pucuk', name: 'Pucuk', kab: 'lamongan', lat: -7.095, lng: 112.265, ispu: 58, pm25: 18.3, pm10: 39.1, temp: 31.7, hum: 67, zone: 'Koridor Jalan Nasional Babat–Lamongan' },
+      { id: 'lamongan-sambeng', name: 'Sambeng', kab: 'lamongan', lat: -7.275, lng: 112.305, ispu: 40, pm25: 11.8, pm10: 26.1, temp: 30.5, hum: 72, zone: 'Perbukitan Selatan' },
+      { id: 'lamongan-sarirejo', name: 'Sarirejo', kab: 'lamongan', lat: -7.175, lng: 112.445, ispu: 48, pm25: 14.7, pm10: 31.9, temp: 31.3, hum: 69, zone: 'Pertanian & Permukiman Timur' },
+      { id: 'lamongan-sekaran', name: 'Sekaran', kab: 'lamongan', lat: -7.035, lng: 112.255, ispu: 45, pm25: 13.6, pm10: 29.9, temp: 31.1, hum: 71, zone: 'Pertanian Tengah Utara' },
+      { id: 'lamongan-solokuro', name: 'Solokuro', kab: 'lamongan', lat: -6.935, lng: 112.335, ispu: 42, pm25: 12.4, pm10: 27.5, temp: 30.8, hum: 71, zone: 'Perbukitan Kapur Utara' },
+      { id: 'lamongan-sugio', name: 'Sugio', kab: 'lamongan', lat: -7.155, lng: 112.285, ispu: 46, pm25: 13.9, pm10: 30.5, temp: 31.2, hum: 70, zone: 'Pertanian Tengah' },
+      { id: 'lamongan-sukodadi', name: 'Sukodadi', kab: 'lamongan', lat: -7.095, lng: 112.335, ispu: 57, pm25: 17.8, pm10: 38.0, temp: 31.6, hum: 67, zone: 'Koridor Jalan Nasional Tengah' },
+      { id: 'lamongan-sukorame', name: 'Sukorame', kab: 'lamongan', lat: -7.325, lng: 112.145, ispu: 36, pm25: 10.6, pm10: 23.8, temp: 30.1, hum: 74, zone: 'Perbukitan Ujung Selatan' },
+      { id: 'lamongan-tikung', name: 'Tikung', kab: 'lamongan', lat: -7.165, lng: 112.415, ispu: 55, pm25: 17.2, pm10: 36.8, temp: 31.5, hum: 68, zone: 'Penyangga Perkotaan Selatan' },
+      { id: 'lamongan-turi', name: 'Turi', kab: 'lamongan', lat: -7.075, lng: 112.385, ispu: 52, pm25: 16.0, pm10: 34.5, temp: 31.4, hum: 69, zone: 'Pertanian & Permukiman Utara' },
+      // ================= KABUPATEN BOJONEGORO (28 Kecamatan) =================
+      { id: 'bojonegoro-balen', name: 'Balen', kab: 'bojonegoro', lat: -7.175, lng: 111.965, ispu: 54, pm25: 16.7, pm10: 35.7, temp: 31.5, hum: 68, zone: 'Koridor Jalan Raya Timur' },
+      { id: 'bojonegoro-baureno', name: 'Baureno', kab: 'bojonegoro', lat: -7.125, lng: 112.105, ispu: 59, pm25: 18.5, pm10: 39.6, temp: 31.8, hum: 67, zone: 'Perbatasan Babat & Bengawan' },
+      { id: 'bojonegoro-bojonegoro', name: 'Bojonegoro', kab: 'bojonegoro', lat: -7.155, lng: 111.885, ispu: 65, pm25: 21.2, pm10: 44.3, temp: 32.0, hum: 65, zone: 'Pusat Perkotaan & Pemerintahan' },
+      { id: 'bojonegoro-bubulan', name: 'Bubulan', kab: 'bojonegoro', lat: -7.335, lng: 111.815, ispu: 37, pm25: 10.8, pm10: 24.2, temp: 30.2, hum: 74, zone: 'Kawasan Hutan Jati Selatan' },
+      { id: 'bojonegoro-dander', name: 'Dander', kab: 'bojonegoro', lat: -7.245, lng: 111.855, ispu: 48, pm25: 14.6, pm10: 31.7, temp: 31.1, hum: 70, zone: 'Penyangga Perkotaan & Hutan' },
+      { id: 'bojonegoro-gayam', name: 'Gayam', kab: 'bojonegoro', lat: -7.175, lng: 111.715, ispu: 61, pm25: 19.4, pm10: 41.2, temp: 31.7, hum: 66, zone: 'Zona Energi & Perbukitan Barat' },
+      { id: 'bojonegoro-gondang', name: 'Gondang', kab: 'bojonegoro', lat: -7.385, lng: 111.855, ispu: 35, pm25: 10.2, pm10: 23.1, temp: 29.8, hum: 75, zone: 'Perbukitan Tinggi Selatan' },
+      { id: 'bojonegoro-kalitidu', name: 'Kalitidu', kab: 'bojonegoro', lat: -7.145, lng: 111.765, ispu: 56, pm25: 17.4, pm10: 37.1, temp: 31.6, hum: 67, zone: 'Koridor Jalan Raya Barat' },
+      { id: 'bojonegoro-kanor', name: 'Kanor', kab: 'bojonegoro', lat: -7.125, lng: 112.015, ispu: 45, pm25: 13.6, pm10: 29.9, temp: 31.2, hum: 71, zone: 'Bantaran Bengawan Solo Timur' },
+      { id: 'bojonegoro-kapas', name: 'Kapas', kab: 'bojonegoro', lat: -7.175, lng: 111.925, ispu: 57, pm25: 17.8, pm10: 38.0, temp: 31.7, hum: 67, zone: 'Sub-Perkotaan & Industri Ringan' },
+      { id: 'bojonegoro-kasiman', name: 'Kasiman', kab: 'bojonegoro', lat: -7.115, lng: 111.625, ispu: 46, pm25: 13.9, pm10: 30.5, temp: 31.1, hum: 70, zone: 'Perbatasan Cepu & Bengawan' },
+      { id: 'bojonegoro-kedewan', name: 'Kedewan', kab: 'bojonegoro', lat: -7.065, lng: 111.635, ispu: 44, pm25: 13.2, pm10: 29.1, temp: 30.8, hum: 71, zone: 'Perbukitan Utara Barat' },
+      { id: 'bojonegoro-kedungadem', name: 'Kedungadem', kab: 'bojonegoro', lat: -7.285, lng: 112.045, ispu: 42, pm25: 12.5, pm10: 27.8, temp: 30.7, hum: 71, zone: 'Pertanian & Perbukitan Tenggara' },
+      { id: 'bojonegoro-kepohbaru', name: 'Kepohbaru', kab: 'bojonegoro', lat: -7.205, lng: 112.065, ispu: 44, pm25: 13.1, pm10: 28.9, temp: 31.0, hum: 70, zone: 'Pertanian Dataran Timur' },
+      { id: 'bojonegoro-malo', name: 'Malo', kab: 'bojonegoro', lat: -7.105, lng: 111.715, ispu: 43, pm25: 12.9, pm10: 28.4, temp: 30.9, hum: 71, zone: 'Perbukitan Utara Bengawan' },
+      { id: 'bojonegoro-margomulyo', name: 'Margomulyo', kab: 'bojonegoro', lat: -7.285, lng: 111.535, ispu: 38, pm25: 11.2, pm10: 25.0, temp: 30.3, hum: 73, zone: 'Kawasan Hutan Ujung Barat' },
+      { id: 'bojonegoro-ngambon', name: 'Ngambon', kab: 'bojonegoro', lat: -7.275, lng: 111.735, ispu: 39, pm25: 11.5, pm10: 25.6, temp: 30.4, hum: 73, zone: 'Perbukitan Tengah Barat' },
+      { id: 'bojonegoro-ngasem', name: 'Ngasem', kab: 'bojonegoro', lat: -7.215, lng: 111.765, ispu: 55, pm25: 17.1, pm10: 36.6, temp: 31.4, hum: 68, zone: 'Zona Energi & Pertanian' },
+      { id: 'bojonegoro-ngraho', name: 'Ngraho', kab: 'bojonegoro', lat: -7.235, lng: 111.555, ispu: 43, pm25: 12.8, pm10: 28.2, temp: 30.9, hum: 71, zone: 'Bantaran Bengawan Barat' },
+      { id: 'bojonegoro-padangan', name: 'Padangan', kab: 'bojonegoro', lat: -7.155, lng: 111.615, ispu: 56, pm25: 17.5, pm10: 37.3, temp: 31.6, hum: 67, zone: 'Simpul Transportasi Perbatasan' },
+      { id: 'bojonegoro-purwosari', name: 'Purwosari', kab: 'bojonegoro', lat: -7.185, lng: 111.665, ispu: 51, pm25: 15.7, pm10: 34.0, temp: 31.3, hum: 69, zone: 'Koridor Jalan Barat' },
+      { id: 'bojonegoro-sekar', name: 'Sekar', kab: 'bojonegoro', lat: -7.395, lng: 111.765, ispu: 34, pm25: 9.9, pm10: 22.4, temp: 29.6, hum: 76, zone: 'Pegunungan & Hutan Selatan' },
+      { id: 'bojonegoro-sugihwaras', name: 'Sugihwaras', kab: 'bojonegoro', lat: -7.275, lng: 111.955, ispu: 41, pm25: 12.2, pm10: 27.1, temp: 30.6, hum: 72, zone: 'Pertanian & Perbukitan Selatan' },
+      { id: 'bojonegoro-sukosewu', name: 'Sukosewu', kab: 'bojonegoro', lat: -7.225, lng: 111.925, ispu: 46, pm25: 13.8, pm10: 30.3, temp: 31.1, hum: 70, zone: 'Pertanian Irigasi Tengah' },
+      { id: 'bojonegoro-sumberrejo', name: 'Sumberrejo', kab: 'bojonegoro', lat: -7.175, lng: 112.015, ispu: 55, pm25: 17.2, pm10: 36.8, temp: 31.6, hum: 68, zone: 'Pusat Perdagangan Timur' },
+      { id: 'bojonegoro-tambakrejo', name: 'Tambakrejo', kab: 'bojonegoro', lat: -7.255, lng: 111.645, ispu: 40, pm25: 11.9, pm10: 26.4, temp: 30.5, hum: 72, zone: 'Perbukitan & Hutan Barat Daya' },
+      { id: 'bojonegoro-temayang', name: 'Temayang', kab: 'bojonegoro', lat: -7.335, lng: 111.915, ispu: 38, pm25: 11.1, pm10: 24.8, temp: 30.1, hum: 74, zone: 'Waduk & Perbukitan Selatan' },
+      { id: 'bojonegoro-trucuk', name: 'Trucuk', kab: 'bojonegoro', lat: -7.135, lng: 111.865, ispu: 53, pm25: 16.4, pm10: 35.2, temp: 31.5, hum: 68, zone: 'Penyangga Utara Kota Bojonegoro' }
+    ];
+    // Macro Regency Outer Polygons (realistic East Java administrative contours)
+    const KABUPATEN_OUTER_POLYGONS = {
+      tuban: [
+        [-6.78, 111.68], [-6.79, 111.85], [-6.84, 111.99], [-6.88, 112.14],
+        [-7.04, 112.20], [-7.11, 112.15], [-7.11, 111.95], [-7.08, 111.80],
+        [-7.03, 111.69], [-6.94, 111.58], [-6.85, 111.62]
+      ],
+      lamongan: [
+        [-6.86, 112.21], [-6.87, 112.40], [-6.98, 112.50], [-7.12, 112.50],
+        [-7.22, 112.46], [-7.30, 112.35], [-7.35, 112.13], [-7.25, 112.10],
+        [-7.14, 112.13], [-7.06, 112.18], [-6.96, 112.20]
+      ],
+      bojonegoro: [
+        [-7.04, 111.60], [-7.08, 111.75], [-7.11, 111.95], [-7.10, 112.13],
+        [-7.18, 112.12], [-7.31, 112.08], [-7.36, 111.94], [-7.43, 111.83],
+        [-7.42, 111.71], [-7.31, 111.51], [-7.18, 111.53], [-7.10, 111.58]
+      ]
+    };
+    /**
+     * Generates clean, contiguous Voronoi-clipped GeoJSON polygons for every kecamatan
+     * inside its parent Kabupaten boundary so there are zero gaps or overlapping polygons.
+     */
+    function generateDistrictGeoJSON() {
+      const featuresByKab = { tuban: [], lamongan: [], bojonegoro: [] };
+      Object.keys(KABUPATEN_OUTER_POLYGONS).forEach((kabKey) => {
+        const outerPoly = KABUPATEN_OUTER_POLYGONS[kabKey]; // [lat, lng]
+        const districts = RAW_DISTRICTS.filter((d) => d.kab === kabKey);
+        districts.forEach((site) => {
+          // Start with outer regency polygon in [lng, lat]
+          let poly = outerPoly.map((p) => [p[1], p[0]]);
+          // Clip against perpendicular bisectors with every other district in same kabupaten
+          districts.forEach((other) => {
+            if (site.id === other.id) return;
+            poly = clipPolygonByBisector(poly, [site.lng, site.lat], [other.lng, other.lat]);
+          });
+          if (poly.length >= 3) {
+            // Close polygon ring
+            const ring = [...poly, poly[0]];
+            featuresByKab[kabKey].push({
+              type: 'Feature',
+              properties: { ...site },
+              geometry: {
+                type: 'Polygon',
+                coordinates: [ring]
+              }
+            });
+          }
+        });
+      });
+      return featuresByKab;
+    }
+    // Sutherland-Hodgman half-plane clipping for clean Voronoi district boundaries
+    function clipPolygonByBisector(polygon, siteA, siteB) {
+      const mx = (siteA[0] + siteB[0]) / 2;
+      const my = (siteA[1] + siteB[1]) / 2;
+      const nx = siteA[0] - siteB[0];
+      const ny = siteA[1] - siteB[1];
+      const isInside = (pt) => (pt[0] - mx) * nx + (pt[1] - my) * ny >= 0;
+      const intersect = (p1, p2) => {
+        const d1 = (p1[0] - mx) * nx + (p1[1] - my) * ny;
+        const d2 = (p2[0] - mx) * nx + (p2[1] - my) * ny;
+        const t = d1 / (d1 - d2);
+        return [p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])];
+      };
+      const output = [];
+      for (let i = 0; i < polygon.length; i++) {
+        const curr = polygon[i];
+        const prev = polygon[(i + polygon.length - 1) % polygon.length];
+        const currIn = isInside(curr);
+        const prevIn = isInside(prev);
+        if (currIn) {
+          if (!prevIn) output.push(intersect(prev, curr));
+          output.push(curr);
+        } else if (prevIn) {
+          output.push(intersect(prev, curr));
+        }
+      }
+      return output;
+    }
+    const DISTRICT_GEOJSON = generateDistrictGeoJSON();
+    /**
+     * 2. PERSISTENT 7-DAY ROLLING HISTORY & ARCHIVE ENGINE (LocalStorage)
+     * Ensures historical data is never lost across date changes or reloads.
+     */
+    const STORAGE_KEY = 'nusantara_airmap_history_v1';
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `y-{m}-${d}`;
+    }
+    function formatDateID(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${String(d).padStart(2, '0')} ${months[m - 1]} ${y}`;
+    }
+    function getISPUCategory(ispu) {
+      if (ispu <= 50) {
+        return {
+          label: 'Baik',
+          colorHex: '#059669',
+          fillHex: '#10B981',
+          badgeClass: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+          dotClass: 'bg-emerald-600',
+          explanation: 'Kualitas udara berada pada kategori Baik (ISPU 0–50). Konsentrasi partikulat PM2.5 dan PM10 berada di bawah ambang baku mutu harian sehingga aman untuk seluruh aktivitas luar ruang.'
+        };
+      }
+      if (ispu <= 100) {
+        return {
+          label: 'Sedang',
+          colorHex: '#D97706',
+          fillHex: '#F59E0B',
+          badgeClass: 'bg-amber-50 text-amber-800 border border-amber-200',
+          dotClass: 'bg-amber-500',
+          explanation: 'Kualitas udara berada pada kategori Sedang (ISPU 51–100). Masih dapat diterima bagi kesehatan umum, namun kelompok sensitif (anak-anak, lansia, penderita gangguan pernapasan) disarankan membatasi aktivitas fisik berat di luar ruangan.'
+        };
+      }
+      return {
+        label: 'Tidak Sehat',
+        colorHex: '#DC2626',
+        fillHex: '#EF4444',
+        badgeClass: 'bg-red-50 text-red-800 border border-red-200',
+        dotClass: 'bg-red-600',
+        explanation: 'Kualitas udara berada pada kategori Tidak Sehat (ISPU 101–200). Peningkatan partikulat dapat menimbulkan iritasi saluran pernapasan; masyarakat dianjurkan mengurangi aktivitas luar ruang dan mengenakan masker.'
+      };
+    }
+    function initializePersistentHistory() {
+      let store = {};
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) store = JSON.parse(raw);
+      } catch (e) {
+        console.warn('LocalStorage unavailable, using in-memory store:', e);
+      }
+      const today = new Date();
+      const todayISO = formatDateISO(today);
+      // Seed 14 days back up to today so users have both the active 7-day rolling window
+      // and 7 archived days already preserved, plus any future dates when reopened later.
+      let modified = false;
+      for (let offset = 13; offset >= 0; offset--) {
+        const dt = new Date(today);
+        dt.setDate(today.getDate() - offset);
+        const dateKey = formatDateISO(dt);
+        if (!store[dateKey]) {
+          store[dateKey] = {};
+          RAW_DISTRICTS.forEach((d, idx) => {
+            // Deterministic realistic diurnal/weather variation per district & date
+            const seed = (idx * 17 + offset * 13 + dt.getDate() * 7) % 19;
+            const delta = seed - 9; // -9 to +9 ISPU variation
+            const ispu = Math.max(24, Math.min(118, d.ispu + delta));
+            const pm25 = Number(Math.max(7.2, d.pm25 + delta * 0.42).toFixed(1));
+            const pm10 = Number(Math.max(16.5, d.pm10 + delta * 0.85).toFixed(1));
+            const hour = String(7 + (idx % 3)).padStart(2, '0');
+            const min = String((idx * 11) % 60).padStart(2, '0');
+            store[dateKey][d.id] = {
+              date: dateKey,
+              time: `hour:{min} WIB`,
+              ispu,
+              pm25,
+              pm10,
+              temp: Number((d.temp + ((seed % 5) - 2) * 0.3).toFixed(1)),
+              hum: Math.max(55, Math.min(84, d.hum + ((seed % 7) - 3)))
+            };
+          });
+          modified = true;
+        }
+      }
+      // Sync latest baseline values into today's entry if newly created
+      if (modified) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        } catch (e) {
+          console.warn('Could not persist history to localStorage:', e);
+        }
+      }
+      return { store, todayISO };
+    }
+    const { store: HISTORY_STORE, todayISO: TODAY_ISO } = initializePersistentHistory();
+    // Enrich district objects with today's active metrics
+    const DISTRICTS = RAW_DISTRICTS.map((d) => {
+      const todayRec = HISTORY_STORE[TODAY_ISO]?.[d.id] || {
+        date: TODAY_ISO,
+        time: '08:00 WIB',
+        ispu: d.ispu,
+        pm25: d.pm25,
+        pm10: d.pm10,
+        temp: d.temp,
+        hum: d.hum
+      };
+      return {
+        ...d,
+        ...todayRec,
+        kabName: KABUPATEN_META[d.kab].name,
+        category: getISPUCategory(todayRec.ispu)
+      };
+    });
+    function getRolling7DaysDates(anchorISO = TODAY_ISO) {
+      const [y, m, d] = anchorISO.split('-').map(Number);
+      const anchor = new Date(y, m - 1, d);
+      const list = [];
+      for (let i = 6; i >= 0; i--) {
+        const dt = new Date(anchor);
+        dt.setDate(anchor.getDate() - i);
+        list.push(formatDateISO(dt));
+      }
+      return list;
+    }
+    /**
+     * 3. APPLICATION STATE & NAVIGATION
+     */
+    const APP_STATE = {
+      activeView: 'beranda',
+      mapLevel: 'overview', // 'overview' | 'kabupaten'
+      selectedKabupaten: null, // 'tuban' | 'lamongan' | 'bojonegoro'
+      selectedDistrictId: 'tuban-semanding',
+      detailHistoryDate: TODAY_ISO
+    };
+    let mapInstance = null;
+    let mapLayerGroup = null;
+    let detailHistoryChart = null;
+    let statsBarChart = null;
+    let statsLineChart = null;
+    let riwayatMainChart = null;
+    function navigateTo(viewName) {
+      APP_STATE.activeView = viewName;
+      // Update Desktop & Mobile Nav Active States
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isTarget = btn.dataset.nav === viewName;
+        btn.className = isTarget
+          ? 'nav-btn px-3.5 py-2 text-sm font-medium rounded text-slate-900 bg-slate-100'
+          : 'nav-btn px-3.5 py-2 text-sm font-medium rounded text-slate-600 hover:text-slate-900 hover:bg-slate-50';
+      });
+      document.querySelectorAll('.nav-btn-mobile').forEach((btn) => {
+        const isTarget = btn.dataset.nav === viewName;
+        btn.className = isTarget
+          ? 'nav-btn-mobile block w-full text-left px-3 py-2.5 rounded text-sm font-medium bg-slate-100 text-slate-900'
+          : 'nav-btn-mobile block w-full text-left px-3 py-2.5 rounded text-sm font-medium text-slate-600 hover:bg-slate-50';
+      });
+      // Hide all view sections
+      document.querySelectorAll('.view-section').forEach((sec) => sec.classList.add('hidden'));
+      if (viewName === 'beranda' || viewName === 'peta') {
+        document.getElementById('view-beranda-peta').classList.remove('hidden');
+        if (mapInstance) {
+          setTimeout(() => mapInstance.invalidateSize(), 60);
+        }
+        if (viewName === 'peta') {
+          document.getElementById('gis-map').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      } else if (viewName === 'detail') {
+        document.getElementById('view-detail').classList.remove('hidden');
+        renderDetailView(APP_STATE.selectedDistrictId);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (viewName === 'statistik') {
+        document.getElementById('view-statistik').classList.remove('hidden');
+        renderStatisticsView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (viewName === 'riwayat') {
+        document.getElementById('view-riwayat').classList.remove('hidden');
+        renderDedicatedHistoryView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (viewName === 'panduan') {
+        document.getElementById('view-panduan').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (viewName === 'tentang') {
+        document.getElementById('view-tentang').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+    function toggleMobileMenu(forceState) {
+      const menu = document.getElementById('mobile-menu');
+      if (typeof forceState === 'boolean') {
+        menu.classList.toggle('hidden', !forceState);
+      } else {
+        menu.classList.toggle('hidden');
+      }
+    }
+    /**
+     * 4. OVERVIEW CARDS (TUBAN, LAMONGAN, BABAT SHORTCUT, BOJONEGORO)
+     */
+    function getKabupatenAggregate(kabId) {
+      const list = DISTRICTS.filter((d) => d.kab === kabId);
+      const avgIspu = Math.round(list.reduce((acc, item) => acc + item.ispu, 0) / list.length);
+      const avgPm25 = (list.reduce((acc, item) => acc + item.pm25, 0) / list.length).toFixed(1);
+      return {
+        avgIspu,
+        avgPm25,
+        count: list.length,
+        category: getISPUCategory(avgIspu)
+      };
+    }
+    function renderOverviewCards() {
+      const container = document.getElementById('overview-region-cards');
+      const tubanAgg = getKabupatenAggregate('tuban');
+      const lamonganAgg = getKabupatenAggregate('lamongan');
+      const bojonegoroAgg = getKabupatenAggregate('bojonegoro');
+      const babatDist = DISTRICTS.find((d) => d.id === 'lamongan-babat');
+      const cards = [
+        {
+          title: 'Kabupaten Tuban',
+          subtitle: '20 Kecamatan • Pesisir & Kendeng Utara',
+          ispu: tubanAgg.avgIspu,
+          pm25: tubanAgg.avgPm25,
+          cat: tubanAgg.category,
+          badge: 'Tingkat Kabupaten',
+          action: "drillToKabupaten('tuban')"
+        },
+        {
+          title: 'Kabupaten Lamongan',
+          subtitle: '27 Kecamatan • Pantura & Bengawan Solo',
+          ispu: lamonganAgg.avgIspu,
+          pm25: lamonganAgg.avgPm25,
+          cat: lamonganAgg.category,
+          badge: 'Tingkat Kabupaten',
+          action: "drillToKabupaten('lamongan')"
+        },
+        {
+          title: 'Kecamatan Babat',
+          subtitle: 'Pintasan Utama • Bagian dari Kab. Lamongan',
+          ispu: babatDist.ispu,
+          pm25: babatDist.pm25,
+          cat: babatDist.category,
+          badge: 'Pintasan Kecamatan',
+          isShortcut: true,
+          action: "openBabatShortcut()"
+        },
+        {
+          title: 'Kabupaten Bojonegoro',
+          subtitle: '28 Kecamatan • Lembah Bengawan Solo',
+          ispu: bojonegoroAgg.avgIspu,
+          pm25: bojonegoroAgg.avgPm25,
+          cat: bojonegoroAgg.category,
+          badge: 'Tingkat Kabupaten',
+          action: "drillToKabupaten('bojonegoro')"
+        }
+      ];
+      container.innerHTML = cards.map((c) => `
+        <button onclick="${c.action}" class="text-left bg-white border ${c.isShortcut ? 'border-blue-300' : 'border-slate-200'} hover:border-blue-900 rounded p-4 transition-colors flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-medium ${c.isShortcut ? 'text-blue-900 bg-blue-50 border-blue-200' : 'text-slate-500 bg-slate-50 border-slate-200'} px-2 py-0.5 rounded border">
+                ${c.badge}
+              </span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${c.cat.badgeClass}">
+                ${c.cat.label}
+              </span>
+            </div>
+            <h2 class="mt-2.5 text-base font-bold text-slate-900 group-hover:text-blue-900 flex items-center justify-between">
+              <span>${c.title}</span>
+              <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400 group-hover:text-blue-900"></i>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">${c.subtitle}</p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+            <div>
+              <span class="text-slate-500">ISPU:</span>
+              <strong class="text-slate-900 font-semibold">${c.ispu}</strong>
+            </div>
+            <div>
+              <span class="text-slate-500">PM2.5:</span>
+              <strong class="text-slate-900 font-semibold">${c.pm25} µg/m³</strong>
+            </div>
+          </div>
+        </button>
+      `).join('');
+      lucide.createIcons();
+    }
+    /**
+     * 5. LEAFLET INTERACTIVE MULTI-LEVEL GIS MAP
+     */
+    function initGISMap() {
+      mapInstance = L.map('gis-map', {
+        center: [-7.06, 112.02],
+        zoom: 9,
+        zoomControl: true,
+        scrollWheelZoom: true
+      });
+      // Realistic, clean CartoDB Positron geographic basemap
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 18
+      }).addTo(mapInstance);
+      mapLayerGroup = L.layerGroup().addTo(mapInstance);
+      renderOverviewMapLayer();
+    }
+    function renderOverviewMapLayer() {
+      APP_STATE.mapLevel = 'overview';
+      APP_STATE.selectedKabupaten = null;
+      mapLayerGroup.clearLayers();
+      // Update Breadcrumb & Header
+      document.getElementById('breadcrumb-sep-1').classList.add('hidden');
+      document.getElementById('breadcrumb-kabupaten').classList.add('hidden');
+      document.getElementById('breadcrumb-sep-2').classList.add('hidden');
+      document.getElementById('breadcrumb-kecamatan').classList.add('hidden');
+      document.getElementById('btn-back-overview').classList.add('hidden');
+      document.getElementById('map-mode-title').textContent = 'Tampilan Tingkat Kabupaten & Pintasan Babat (4 Area Utama)';
+      document.getElementById('map-layer-count').textContent = 'Menampilkan: 3 Kabupaten + 1 Pintasan Kecamatan (Babat)';
+      // Render the 3 Kabupaten outer boundaries
+      Object.keys(KABUPATEN_OUTER_POLYGONS).forEach((kabId) => {
+        const meta = KABUPATEN_META[kabId];
+        const agg = getKabupatenAggregate(kabId);
+        const coords = KABUPATEN_OUTER_POLYGONS[kabId];
+        const polygon = L.polygon(coords, {
+          color: '#0F172A',
+          weight: 1.5,
+          fillColor: agg.category.fillHex,
+          fillOpacity: 0.35
+        });
+        polygon.on('mouseover', function () {
+          this.setStyle({ weight: 2.5, fillOpacity: 0.52 });
+        });
+        polygon.on('mouseout', function () {
+          this.setStyle({ weight: 1.5, fillOpacity: 0.35 });
+        });
+        polygon.on('click', function () {
+          drillToKabupaten(kabId);
+        });
+        polygon.bindTooltip(
+          `<strong>${meta.name}</strong><br/>Rata-rata ISPU: agg.avgIspu({agg.category.label})<br/>Klik untuk melihat ${agg.count} kecamatan`,
+          { sticky: true, className: 'gis-tooltip' }
+        );
+        polygon.addTo(mapLayerGroup);
+        // Non-overlapping clean label marker at regency center
+        const labelMarker = L.marker(meta.center, {
+          interactive: false,
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="gis-region-label">${meta.name} • ISPU ${agg.avgIspu}</div>`,
+            iconSize: [165, 22],
+            iconAnchor: [82, 11]
+          })
+        });
+        labelMarker.addTo(mapLayerGroup);
+      });
+      // Render Babat highlighted polygon & shortcut marker on overview
+      const babatFeature = DISTRICT_GEOJSON.lamongan.find((f) => f.properties.id === 'lamongan-babat');
+      const babatDist = DISTRICTS.find((d) => d.id === 'lamongan-babat');
+      if (babatFeature && babatDist) {
+        const babatLayer = L.geoJSON(babatFeature, {
+          style: {
+            color: '#1E3A8A',
+            weight: 2.2,
+            fillColor: babatDist.category.fillHex,
+            fillOpacity: 0.65
+          },
+          onEachFeature: (feature, layer) => {
+            layer.on('click', (e) => {
+              L.DomEvent.stopPropagation(e);
+              openBabatShortcut();
+            });
+            layer.bindTooltip(
+              `<strong>Kecamatan Babat (Pintasan)</strong><br/>Bagian dari Kabupaten Lamongan<br/>ISPU: babatDist.ispu({babatDist.category.label})`,
+              { sticky: true, className: 'gis-tooltip' }
+            );
+          }
+        });
+        babatLayer.addTo(mapLayerGroup);
+        const babatPin = L.marker([babatDist.lat, babatDist.lng], {
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="gis-region-label" style="border-color:#1E3A8A;color:#1E3A8A;">★ Babat (ISPU ${babatDist.ispu})</div>`,
+            iconSize: [120, 20],
+            iconAnchor: [60, -6]
+          })
+        });
+        babatPin.on('click', () => openBabatShortcut());
+        babatPin.addTo(mapLayerGroup);
+      }
+      mapInstance.setView([-7.06, 112.02], 9);
+      // Sync sidebar filter
+      document.getElementById('sidebar-kab-filter').value = 'ALL';
+      renderSidebarDistrictList();
+    }
+    function drillToKabupaten(kabId, highlightDistrictId = null) {
+      APP_STATE.mapLevel = 'kabupaten';
+      APP_STATE.selectedKabupaten = kabId;
+      mapLayerGroup.clearLayers();
+      const meta = KABUPATEN_META[kabId];
+      const features = DISTRICT_GEOJSON[kabId];
+      // Update Breadcrumbs
+      document.getElementById('breadcrumb-sep-1').classList.remove('hidden');
+      const bcKab = document.getElementById('breadcrumb-kabupaten');
+      bcKab.textContent = meta.name;
+      bcKab.classList.remove('hidden');
+      document.getElementById('btn-back-overview').classList.remove('hidden');
+      if (highlightDistrictId) {
+        const targetDist = DISTRICTS.find((d) => d.id === highlightDistrictId);
+        document.getElementById('breadcrumb-sep-2').classList.remove('hidden');
+        const bcKec = document.getElementById('breadcrumb-kecamatan');
+        bcKec.textContent = `Kecamatan ${targetDist.name}`;
+        bcKec.classList.remove('hidden');
+      } else {
+        document.getElementById('breadcrumb-sep-2').classList.add('hidden');
+        document.getElementById('breadcrumb-kecamatan').classList.add('hidden');
+      }
+      document.getElementById('map-mode-title').textContent = `${meta.name} — Peta Batas ${features.length} Kecamatan`;
+      document.getElementById('map-layer-count').textContent = `Menampilkan: ${features.length} Kecamatan di ${meta.name}`;
+      const geoLayer = L.geoJSON(
+        { type: 'FeatureCollection', features },
+        {
+          style: (feature) => {
+            const dist = DISTRICTS.find((d) => d.id === feature.properties.id);
+            const isHighlighted = highlightDistrictId === dist.id;
+            return {
+              color: isHighlighted ? '#1E3A8A' : '#334155',
+              weight: isHighlighted ? 2.5 : 1.1,
+              fillColor: dist.category.fillHex,
+              fillOpacity: isHighlighted ? 0.65 : 0.42
+            };
+          },
+          onEachFeature: (feature, layer) => {
+            const dist = DISTRICTS.find((d) => d.id === feature.properties.id);
+            layer.on('mouseover', function () {
+              this.setStyle({ weight: 2.2, fillOpacity: 0.62 });
+            });
+            layer.on('mouseout', function () {
+              const isHighlighted = highlightDistrictId === dist.id;
+              this.setStyle({
+                weight: isHighlighted ? 2.5 : 1.1,
+                fillOpacity: isHighlighted ? 0.65 : 0.42
+              });
+            });
+            layer.on('click', () => {
+              openDistrictDetail(dist.id);
+            });
+            layer.bindTooltip(
+              `<strong>Kecamatan dist.name</strong><br/>{meta.name}<br/>ISPU: dist.ispu({dist.category.label}) • PM2.5: ${dist.pm25} µg/m³<br/><em>Klik untuk buka detail wilayah</em>`,
+              { sticky: true, className: 'gis-tooltip' }
+            );
+            // Clean, compact non-overlapping kecamatan name label
+            const label = L.marker([dist.lat, dist.lng], {
+              interactive: false,
+              icon: L.divIcon({
+                className: '',
+                html: `<div class="gis-kecamatan-label">${dist.name}</div>`,
+                iconSize: [74, 16],
+                iconAnchor: [37, 8]
+              })
+            });
+            label.addTo(mapLayerGroup);
+          }
+        }
+      );
+      geoLayer.addTo(mapLayerGroup);
+      mapInstance.fitBounds(geoLayer.getBounds(), { padding: [24, 24] });
+      // Sync sidebar directory to show all kecamatan of this kabupaten
+      document.getElementById('sidebar-kab-filter').value = kabId;
+      renderSidebarDistrictList();
+    }
+    function drillToCurrentKabupaten() {
+      if (APP_STATE.selectedKabupaten) {
+        drillToKabupaten(APP_STATE.selectedKabupaten);
+      }
+    }
+    function resetToOverview() {
+      renderOverviewMapLayer();
+    }
+    function recenterMap() {
+      if (APP_STATE.mapLevel === 'overview') {
+        mapInstance.setView([-7.06, 112.02], 9);
+      } else if (APP_STATE.selectedKabupaten) {
+        drillToKabupaten(APP_STATE.selectedKabupaten);
+      }
+    }
+    function openBabatShortcut() {
+      // Babat is accessible directly from Beranda, while recorded as part of Kabupaten Lamongan
+      drillToKabupaten('lamongan', 'lamongan-babat');
+      openDistrictDetail('lamongan-babat');
+    }
+    /**
+     * 6. SIDEBAR KECAMATAN DIRECTORY (SEARCHABLE & FILTERABLE)
+     */
+    function handleSidebarSearch() {
+      renderSidebarDistrictList();
+    }
+    function handleSidebarKabFilter() {
+      const val = document.getElementById('sidebar-kab-filter').value;
+      if (val !== 'ALL') {
+        drillToKabupaten(val);
+      } else if (APP_STATE.mapLevel !== 'overview') {
+        resetToOverview();
+      } else {
+        renderSidebarDistrictList();
+      }
+    }
+    function renderSidebarDistrictList() {
+      const searchVal = document.getElementById('kecamatan-search-input').value.trim().toLowerCase();
+      const kabFilter = document.getElementById('sidebar-kab-filter').value;
+      let filtered = DISTRICTS;
+      if (kabFilter !== 'ALL') {
+        filtered = filtered.filter((d) => d.kab === kabFilter);
+      }
+      if (searchVal) {
+        filtered = filtered.filter(
+          (d) => d.name.toLowerCase().includes(searchVal) || d.kabName.toLowerCase().includes(searchVal)
+        );
+      }
+      const titleEl = document.getElementById('sidebar-panel-title');
+      const badgeEl = document.getElementById('sidebar-count-badge');
+      if (kabFilter === 'ALL') {
+        titleEl.textContent = 'Direktori Seluruh Kecamatan';
+        badgeEl.textContent = `${filtered.length} Kecamatan`;
+      } else {
+        titleEl.textContent = `Daftar Kecamatan — ${KABUPATEN_META[kabFilter].name}`;
+        badgeEl.textContent = `${filtered.length} Kecamatan`;
+      }
+      const listContainer = document.getElementById('sidebar-district-list');
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `
+          <div class="p-6 text-center text-xs text-slate-500">
+            Tidak ditemukan kecamatan yang sesuai dengan kata kunci "<strong>${searchVal}</strong>".
+          </div>
+        `;
+        return;
+      }
+      listContainer.innerHTML = filtered
+        .map(
+          (d) => `
+          <button onclick="openDistrictDetail('${d.id}')" class="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors flex items-center justify-between gap-3 group">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-900 group-hover:text-blue-900 truncate">
+                  Kec. ${d.name}
+                </span>
+                ${
+                  d.isBabatShortcut
+                    ? '<span class="text-[10px] font-medium px-1.5 py-0.2 bg-blue-50 text-blue-900 border border-blue-200 rounded">Pintasan</span>'
+                    : ''
+                }
+              </div>
+              <div class="text-[11px] text-slate-500 truncate mt-0.5">
+                ${d.kabName} • PM2.5: ${d.pm25} µg/m³
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-mono font-semibold text-slate-800">${d.ispu}</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-medium ${d.category.badgeClass}">
+                ${d.category.label}
+              </span>
+            </div>
+          </button>
+        `
+        )
+        .join('');
+    }
+    /**
+     * 7. HALAMAN DETAIL WILAYAH (KECAMATAN DETAIL VIEW)
+     */
+    function openDistrictDetail(districtId) {
+      APP_STATE.selectedDistrictId = districtId;
+      APP_STATE.detailHistoryDate = TODAY_ISO;
+      const dist = DISTRICTS.find((d) => d.id === districtId);
+      if (dist) {
+        APP_STATE.selectedKabupaten = dist.kab;
+      }
+      navigateTo('detail');
+    }
+    function backToKabupatenFromDetail() {
+      const dist = DISTRICTS.find((d) => d.id === APP_STATE.selectedDistrictId);
+      navigateTo('beranda');
+      if (dist) {
+        drillToKabupaten(dist.kab, dist.id);
+      }
+    }
+    function renderDetailView(districtId) {
+      const dist = DISTRICTS.find((d) => d.id === districtId) || DISTRICTS[0];
+      // Breadcrumbs & Headers
+      document.getElementById('detail-bc-kab').textContent = dist.kabName;
+      document.getElementById('detail-bc-kec').textContent = `Kecamatan ${dist.name}`;
+      document.getElementById('detail-title').textContent = `Kecamatan ${dist.name}, ${dist.kabName}`;
+      const babatTag = document.getElementById('detail-babat-tag');
+      if (dist.isBabatShortcut) {
+        babatTag.classList.remove('hidden');
+      } else {
+        babatTag.classList.add('hidden');
+      }
+      const latDir = dist.lat < 0 ? `Math.abs(dist.lat).toFixed(4)°LS`:`{dist.lat.toFixed(4)}° LU`;
+      const lngDir = `${dist.lng.toFixed(4)}° BT`;
+      document.getElementById('detail-subtitle').textContent = `${dist.kabName}, Provinsi Jawa Timur • Koordinat Pusat Wilayah: ${latDir}, ${lngDir}`;
+      // Current Metrics
+      document.getElementById('detail-updated-at').textContent = `Waktu pembaruan data: ${formatDateID(TODAY_ISO)}, ${dist.time} (Simulasi Terstruktur)`;
+      const statusBadge = document.getElementById('detail-status-badge');
+      statusBadge.textContent = `Kategori: ${dist.category.label}`;
+      statusBadge.className = `px-3 py-1 rounded text-xs font-bold uppercase tracking-wide ${dist.category.badgeClass}`;
+      document.getElementById('detail-ispu').textContent = dist.ispu;
+      document.getElementById('detail-pm25').textContent = dist.pm25;
+      document.getElementById('detail-pm10').textContent = dist.pm10;
+      document.getElementById('detail-temp').textContent = dist.temp;
+      document.getElementById('detail-humidity').textContent = dist.hum;
+      document.getElementById('detail-zone').textContent = dist.zone;
+      document.getElementById('detail-explanation').textContent = dist.category.explanation;
+      // Contextual Environmental Info Note (Objective, non-accusatory)
+      document.getElementById('detail-env-context-note').textContent =
+        `Karakteristik wilayah: dist.zone({dist.kabName}). Informasi disusun sebagai edukasi faktor lingkungan umum tanpa klaim pencemaran spesifik.`;
+      // Render 7-Day Rolling History inside Detail View
+      const picker = document.getElementById('detail-history-date-picker');
+      const allDates = Object.keys(HISTORY_STORE).sort();
+      picker.min = allDates[0];
+      picker.max = allDates[allDates.length - 1];
+      picker.value = APP_STATE.detailHistoryDate;
+      renderDetailHistorySection(dist);
+      lucide.createIcons();
+    }
+    function shiftDetailHistoryDate(deltaDays) {
+      const allDates = Object.keys(HISTORY_STORE).sort();
+      const idx = allDates.indexOf(APP_STATE.detailHistoryDate);
+      const nextIdx = idx + deltaDays;
+      if (nextIdx >= 0 && nextIdx < allDates.length) {
+        APP_STATE.detailHistoryDate = allDates[nextIdx];
+        document.getElementById('detail-history-date-picker').value = APP_STATE.detailHistoryDate;
+        const dist = DISTRICTS.find((d) => d.id === APP_STATE.selectedDistrictId);
+        renderDetailHistorySection(dist);
+      }
+    }
+    function selectDetailHistoryDate(newDate) {
+      if (HISTORY_STORE[newDate]) {
+        APP_STATE.detailHistoryDate = newDate;
+        const dist = DISTRICTS.find((d) => d.id === APP_STATE.selectedDistrictId);
+        renderDetailHistorySection(dist);
+      }
+    }
+    function renderDetailHistorySection(dist) {
+      const rollingDates = getRolling7DaysDates(TODAY_ISO);
+      const selectedDate = APP_STATE.detailHistoryDate;
+      const selectedRecord = HISTORY_STORE[selectedDate]?.[dist.id] || HISTORY_STORE[TODAY_ISO][dist.id];
+      const selectedCat = getISPUCategory(selectedRecord.ispu);
+      // Selected date banner
+      document.getElementById('detail-selected-day-summary').innerHTML = `
+        <div>
+          <span class="text-slate-600">Tanggal Terpilih:</span>
+          <strong class="text-slate-900 ml-1">${formatDateID(selectedDate)}</strong>
+          <span class="text-slate-500 ml-2">(${selectedRecord.time})</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span>ISPU: <strong class="text-slate-900">${selectedRecord.ispu}</strong></span>
+          <span>PM2.5: <strong class="text-slate-900">${selectedRecord.pm25} µg/m³</strong></span>
+          <span class="px-2 py-0.5 rounded font-semibold selectedCat.badgeClass">{selectedCat.label}</span>
+        </div>
+      `;
+      // Table rows for 7-day rolling window
+      const tbody = document.getElementById('detail-history-tbody');
+      tbody.innerHTML = rollingDates
+        .slice()
+        .reverse()
+        .map((dateStr) => {
+          const rec = HISTORY_STORE[dateStr][dist.id];
+          const cat = getISPUCategory(rec.ispu);
+          const isSelected = dateStr === selectedDate;
+          return `
+            <tr onclick="selectDetailHistoryDate('${dateStr}')" class="cursor-pointer ${isSelected ? 'bg-blue-50/70 font-medium' : 'hover:bg-slate-50'}">
+              <td class="px-3 py-2 text-slate-800">${formatDateID(dateStr)} ${dateStr === TODAY_ISO ? '<span class="text-[10px] text-blue-900 font-semibold">(Hari Ini)</span>' : ''}</td>
+              <td class="px-3 py-2 text-slate-500 font-mono">${rec.time}</td>
+              <td class="px-3 py-2 text-right font-mono font-semibold text-slate-900">${rec.ispu}</td>
+              <td class="px-3 py-2 text-right font-mono text-slate-700">${rec.pm25}</td>
+              <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-medium cat.badgeClass">{cat.label}</span></td>
+            </tr>
+          `;
+        })
+        .join('');
+      // Chart.js 7-Day Line Chart
+      const ctx = document.getElementById('detail-history-chart').getContext('2d');
+      if (detailHistoryChart) detailHistoryChart.destroy();
+      const labels = rollingDates.map((d) => formatDateID(d).slice(0, 6));
+      const ispuSeries = rollingDates.map((d) => HISTORY_STORE[d][dist.id].ispu);
+      const pm25Series = rollingDates.map((d) => HISTORY_STORE[d][dist.id].pm25);
+      detailHistoryChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Nilai ISPU',
+              data: ispuSeries,
+              borderColor: '#1E3A8A',
+              backgroundColor: 'rgba(30, 58, 138, 0.08)',
+              borderWidth: 2,
+              tension: 0.25,
+              fill: true,
+              pointRadius: 3.5
+            },
+            {
+              label: 'PM2.5 (µg/m³)',
+              data: pm25Series,
+              borderColor: '#64748B',
+              borderDash: [4, 4],
+              borderWidth: 1.8,
+              tension: 0.25,
+              fill: false,
+              pointRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, family: 'Inter' } } }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { font: { size: 11 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+    }
+    /**
+     * 8. DEDICATED RIWAYAT VIEW (7-DAY ROLLING + ARCHIVE EXPLORER)
+     */
+    function populateRiwayatSelector() {
+      const sel = document.getElementById('riwayat-district-select');
+      const allDates = Object.keys(HISTORY_STORE).sort();
+      document.getElementById('archive-days-count').textContent = `allDates.lengthHariTersimpan({formatDateID(allDates[0])} – ${formatDateID(allDates[allDates.length - 1])})`;
+      const groups = ['tuban', 'lamongan', 'bojonegoro'];
+      sel.innerHTML = groups
+        .map((kabId) => {
+          const items = DISTRICTS.filter((d) => d.kab === kabId);
+          return `
+            <optgroup label="KABUPATENMETA[kabId].name({items.length} Kecamatan)">
+              ${items
+                .map(
+                  (d) =>
+                    `<option value="${d.id}" ${d.id === APP_STATE.selectedDistrictId ? 'selected' : ''}>Kecamatan ${d.name} — ${d.kabName}</option>`
+                )
+                .join('')}
+            </optgroup>
+          `;
+        })
+        .join('');
+      const picker = document.getElementById('riwayat-date-picker');
+      picker.min = allDates[0];
+      picker.max = allDates[allDates.length - 1];
+      picker.value = TODAY_ISO;
+    }
+    function shiftDedicatedHistoryDate(delta) {
+      const allDates = Object.keys(HISTORY_STORE).sort();
+      const picker = document.getElementById('riwayat-date-picker');
+      const idx = allDates.indexOf(picker.value);
+      const nextIdx = idx + delta;
+      if (nextIdx >= 0 && nextIdx < allDates.length) {
+        picker.value = allDates[nextIdx];
+        renderDedicatedHistoryView();
+      }
+    }
+    function selectDedicatedDateFromRow(dateStr) {
+      document.getElementById('riwayat-date-picker').value = dateStr;
+      renderDedicatedHistoryView();
+    }
+    function renderDedicatedHistoryView() {
+      const distId = document.getElementById('riwayat-district-select').value || 'tuban-semanding';
+      APP_STATE.selectedDistrictId = distId;
+      const dist = DISTRICTS.find((d) => d.id === distId);
+      const selectedDate = document.getElementById('riwayat-date-picker').value || TODAY_ISO;
+      const rec = HISTORY_STORE[selectedDate]?.[dist.id] || HISTORY_STORE[TODAY_ISO][dist.id];
+      const cat = getISPUCategory(rec.ispu);
+      const rolling7 = getRolling7DaysDates(TODAY_ISO);
+      const isArchived = !rolling7.includes(selectedDate);
+      // Left Selected Day Card
+      document.getElementById('riwayat-selected-card').innerHTML = `
+        <div>
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+            <span class="text-xs font-semibold uppercase tracking-wide ${isArchived ? 'text-slate-600' : 'text-blue-900'}">
+              ${isArchived ? 'Arsip Historis' : 'Jendela 7 Hari Berjalan'}
+            </span>
+            <span class="px-2.5 py-0.5 rounded text-xs font-bold cat.badgeClass">{cat.label}</span>
+          </div>
+          <h3 class="mt-3 text-base font-bold text-slate-900">Kecamatan ${dist.name}</h3>
+          <p class="text-xs text-slate-500">${dist.kabName}</p>
+          <div class="mt-4 p-3 bg-slate-50 border border-slate-200 rounded space-y-2 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-500">Tanggal Pengukuran:</span>
+              <strong class="text-slate-900">${formatDateID(selectedDate)}</strong>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Waktu Pengukuran:</span>
+              <strong class="font-mono text-slate-900">${rec.time}</strong>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Nilai ISPU:</span>
+              <strong class="font-mono text-slate-900 text-sm">${rec.ispu}</strong>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Konsentrasi PM2.5:</span>
+              <strong class="font-mono text-slate-900">${rec.pm25} µg/m³</strong>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Konsentrasi PM10:</span>
+              <strong class="font-mono text-slate-900">${rec.pm10} µg/m³</strong>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-100">
+          <button onclick="openDistrictDetail('${dist.id}')" class="w-full py-2 px-3 text-xs font-medium text-blue-900 bg-blue-50/70 hover:bg-blue-100 border border-blue-200 rounded transition-colors">
+            Buka Halaman Detail &amp; Lingkungan Wilayah
+          </button>
+        </div>
+      `;
+      // Chart for 7-day rolling window around selected date (or active 7-day window)
+      const windowDates = getRolling7DaysDates(selectedDate);
+      document.getElementById('riwayat-chart-subtitle').textContent =
+        `Kecamatan dist.name({dist.kabName}) • Periode ${formatDateID(windowDates[0])} – ${formatDateID(windowDates[6])}`;
+      const ctx = document.getElementById('riwayat-main-chart').getContext('2d');
+      if (riwayatMainChart) riwayatMainChart.destroy();
+      riwayatMainChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: windowDates.map((d) => formatDateID(d)),
+          datasets: [
+            {
+              label: 'Nilai ISPU',
+              data: windowDates.map((d) => HISTORY_STORE[d]?.[dist.id]?.ispu ?? dist.ispu),
+              borderColor: '#0F172A',
+              backgroundColor: 'rgba(15, 23, 42, 0.06)',
+              borderWidth: 2,
+              fill: true,
+              tension: 0.2
+            },
+            {
+              label: 'PM2.5 (µg/m³)',
+              data: windowDates.map((d) => HISTORY_STORE[d]?.[dist.id]?.pm25 ?? dist.pm25),
+              borderColor: '#2563EB',
+              borderWidth: 2,
+              fill: false,
+              tension: 0.2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+      // Full stored dates table (7-day rolling + older archived records)
+      const allDatesDesc = Object.keys(HISTORY_STORE).sort().reverse();
+      document.getElementById('riwayat-table-tbody').innerHTML = allDatesDesc
+        .map((dateStr) => {
+          const item = HISTORY_STORE[dateStr][dist.id];
+          const itemCat = getISPUCategory(item.ispu);
+          const inRolling7 = rolling7.includes(dateStr);
+          const isSelected = dateStr === selectedDate;
+          return `
+            <tr onclick="selectDedicatedDateFromRow('${dateStr}')" class="cursor-pointer ${isSelected ? 'bg-blue-50/70' : 'hover:bg-slate-50'}">
+              <td class="px-4 py-2.5 font-medium text-slate-900">${formatDateID(dateStr)}</td>
+              <td class="px-4 py-2.5">
+                ${
+                  inRolling7
+                    ? '<span class="px-2 py-0.5 rounded text-[11px] bg-blue-50 text-blue-900 border border-blue-200 font-medium">7 Hari Berjalan</span>'
+                    : '<span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 text-slate-600 border border-slate-200">Arsip Tersimpan</span>'
+                }
+              </td>
+              <td class="px-4 py-2.5 font-mono text-slate-600">${item.time}</td>
+              <td class="px-4 py-2.5 text-right font-mono font-bold text-slate-900">${item.ispu}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-slate-700">${item.pm25}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-slate-700">${item.pm10}</td>
+              <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-semibold itemCat.badgeClass">{itemCat.label}</span></td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+    /**
+     * 9. STATISTIK & PERINGKAT VIEW
+     */
+    function renderStatisticsView() {
+      const sortedByIspu = [...DISTRICTS].sort((a, b) => a.ispu - b.ispu);
+      const best = sortedByIspu[0];
+      const worst = sortedByIspu[sortedByIspu.length - 1];
+      const moderateList = DISTRICTS.filter((d) => d.category.label === 'Sedang');
+      const moderateSample = moderateList[0] || sortedByIspu[Math.floor(sortedByIspu.length / 2)];
+      // 3 KPI Cards: Terbaik, Sedang, Terburuk
+      document.getElementById('stats-kpi-cards').innerHTML = `
+        <div class="border border-slate-200 rounded bg-white p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Wilayah dengan Udara Terbaik</span>
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold best.category.badgeClass">{best.category.label}</span>
+          </div>
+          <div class="mt-2 text-lg font-bold text-slate-900">Kecamatan ${best.name}</div>
+          <div class="text-xs text-slate-500">${best.kabName}</div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span>ISPU: <strong class="text-emerald-700 font-bold">best.ispu</strong>•PM2.5:<strong>{best.pm25} µg/m³</strong></span>
+            <button onclick="openDistrictDetail('${best.id}')" class="text-blue-900 font-medium hover:underline">Detail &rarr;</button>
+          </div>
+        </div>
+        <div class="border border-slate-200 rounded bg-white p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Wilayah dengan Udara Sedang</span>
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold moderateSample.category.badgeClass">{moderateList.length} Kecamatan</span>
+          </div>
+          <div class="mt-2 text-lg font-bold text-slate-900">Kecamatan ${moderateSample.name}</div>
+          <div class="text-xs text-slate-500">${moderateSample.kabName} (dan ${Math.max(0, moderateList.length - 1)} wilayah lainnya)</div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span>ISPU: <strong class="text-amber-700 font-bold">moderateSample.ispu</strong>•PM2.5:<strong>{moderateSample.pm25} µg/m³</strong></span>
+            <button onclick="openDistrictDetail('${moderateSample.id}')" class="text-blue-900 font-medium hover:underline">Detail &rarr;</button>
+          </div>
+        </div>
+        <div class="border border-slate-200 rounded bg-white p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Wilayah dengan Udara Terburuk</span>
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold worst.category.badgeClass">{worst.category.label}</span>
+          </div>
+          <div class="mt-2 text-lg font-bold text-slate-900">Kecamatan ${worst.name}</div>
+          <div class="text-xs text-slate-500">${worst.kabName}</div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span>ISPU: <strong class="text-amber-700 font-bold">worst.ispu</strong>•PM2.5:<strong>{worst.pm25} µg/m³</strong></span>
+            <button onclick="openDistrictDetail('${worst.id}')" class="text-blue-900 font-medium hover:underline">Detail &rarr;</button>
+          </div>
+        </div>
+      `;
+      // Percentage Breakdown
+      const total = DISTRICTS.length;
+      const countBaik = DISTRICTS.filter((d) => d.category.label === 'Baik').length;
+      const countSedang = DISTRICTS.filter((d) => d.category.label === 'Sedang').length;
+      const countTidakSehat = DISTRICTS.filter((d) => d.category.label === 'Tidak Sehat').length;
+      const pctBaik = ((countBaik / total) * 100).toFixed(1);
+      const pctSedang = ((countSedang / total) * 100).toFixed(1);
+      const pctTidakSehat = ((countTidakSehat / total) * 100).toFixed(1);
+      document.getElementById('stats-percentage-legend').innerHTML = `
+        <span class="inline-flex items-center gap-1.5 text-slate-700"><span class="w-3 h-3 rounded-sm bg-emerald-600"></span>Baik: countBaik({pctBaik}%)</span>
+        <span class="inline-flex items-center gap-1.5 text-slate-700"><span class="w-3 h-3 rounded-sm bg-amber-500"></span>Sedang: countSedang({pctSedang}%)</span>
+        <span class="inline-flex items-center gap-1.5 text-slate-700"><span class="w-3 h-3 rounded-sm bg-red-600"></span>Tidak Sehat: countTidakSehat({pctTidakSehat}%)</span>
+      `;
+      document.getElementById('stats-percentage-bar').innerHTML = `
+        <div style="width:${pctBaik}%" class="bg-emerald-600 h-full transition-all" title="Baik: ${pctBaik}%"></div>
+        <div style="width:${pctSedang}%" class="bg-amber-500 h-full transition-all" title="Sedang: ${pctSedang}%"></div>
+        <div style="width:${pctTidakSehat}%" class="bg-red-600 h-full transition-all" title="Tidak Sehat: ${pctTidakSehat}%"></div>
+      `;
+      // Comparative Bar Chart
+      const tubanAgg = getKabupatenAggregate('tuban');
+      const lamonganAgg = getKabupatenAggregate('lamongan');
+      const bojonegoroAgg = getKabupatenAggregate('bojonegoro');
+      const babatDist = DISTRICTS.find((d) => d.id === 'lamongan-babat');
+      const barCtx = document.getElementById('stats-bar-chart').getContext('2d');
+      if (statsBarChart) statsBarChart.destroy();
+      statsBarChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Kab. Tuban', 'Kab. Lamongan', 'Kec. Babat', 'Kab. Bojonegoro'],
+          datasets: [
+            {
+              label: 'Rata-rata ISPU',
+              data: [tubanAgg.avgIspu, lamonganAgg.avgIspu, babatDist.ispu, bojonegoroAgg.avgIspu],
+              backgroundColor: '#1E3A8A',
+              borderRadius: 3
+            },
+            {
+              label: 'Rata-rata PM2.5 (µg/m³)',
+              data: [Number(tubanAgg.avgPm25), Number(lamonganAgg.avgPm25), babatDist.pm25, Number(bojonegoroAgg.avgPm25)],
+              backgroundColor: '#94A3B8',
+              borderRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+      // Comparative 7-Day Line Chart
+      const rolling7 = getRolling7DaysDates(TODAY_ISO);
+      const avgForKabOnDate = (kabId, dateStr) => {
+        const list = DISTRICTS.filter((d) => d.kab === kabId);
+        const sum = list.reduce((acc, d) => acc + (HISTORY_STORE[dateStr]?.[d.id]?.ispu ?? d.ispu), 0);
+        return Math.round(sum / list.length);
+      };
+      const lineCtx = document.getElementById('stats-line-chart').getContext('2d');
+      if (statsLineChart) statsLineChart.destroy();
+      statsLineChart = new Chart(lineCtx, {
+        type: 'line',
+        data: {
+          labels: rolling7.map((d) => formatDateID(d).slice(0, 6)),
+          datasets: [
+            {
+              label: 'Kab. Tuban',
+              data: rolling7.map((d) => avgForKabOnDate('tuban', d)),
+              borderColor: '#0F172A',
+              borderWidth: 2,
+              tension: 0.25
+            },
+            {
+              label: 'Kab. Lamongan',
+              data: rolling7.map((d) => avgForKabOnDate('lamongan', d)),
+              borderColor: '#2563EB',
+              borderWidth: 2,
+              tension: 0.25
+            },
+            {
+              label: 'Kab. Bojonegoro',
+              data: rolling7.map((d) => avgForKabOnDate('bojonegoro', d)),
+              borderColor: '#64748B',
+              borderDash: [4, 3],
+              borderWidth: 2,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            y: { beginAtZero: false, min: 30, grid: { color: '#F1F5F9' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+      renderStatsTable();
+    }
+    function renderStatsTable() {
+      const kabFilter = document.getElementById('stats-filter-kab').value;
+      const statusFilter = document.getElementById('stats-filter-status').value;
+      const sortBy = document.getElementById('stats-sort-by').value;
+      let rows = [...DISTRICTS];
+      if (kabFilter !== 'ALL') rows = rows.filter((d) => d.kab === kabFilter);
+      if (statusFilter !== 'ALL') rows = rows.filter((d) => d.category.label === statusFilter);
+      if (sortBy === 'ispu-asc') rows.sort((a, b) => a.ispu - b.ispu);
+      else if (sortBy === 'ispu-desc') rows.sort((a, b) => b.ispu - a.ispu);
+      else rows.sort((a, b) => a.name.localeCompare(b.name));
+      const tbody = document.getElementById('stats-table-tbody');
+      tbody.innerHTML = rows
+        .map(
+          (d, idx) => `
+          <tr onclick="openDistrictDetail('${d.id}')" class="hover:bg-slate-50 cursor-pointer">
+            <td class="px-4 py-2.5 text-slate-500 font-mono">${idx + 1}</td>
+            <td class="px-4 py-2.5 font-semibold text-slate-900">
+              Kecamatan ${d.name}
+              ${d.isBabatShortcut ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 bg-blue-50 text-blue-900 border border-blue-200 rounded">Pintasan</span>' : ''}
+            </td>
+            <td class="px-4 py-2.5 text-slate-600">${d.kabName}</td>
+            <td class="px-4 py-2.5 text-right font-mono font-bold text-slate-900">${d.ispu}</td>
+            <td class="px-4 py-2.5 text-right font-mono text-slate-700">${d.pm25}</td>
+            <td class="px-4 py-2.5 text-right font-mono text-slate-700">${d.pm10}</td>
+            <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-semibold d.category.badgeClass">{d.category.label}</span></td>
+            <td class="px-4 py-2.5 text-right">
+              <span class="text-blue-900 font-medium hover:underline">Detail</span>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+    }
+    /**
+     * 10. INITIALIZATION ON WINDOW LOAD
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('header-clock').textContent = `Pembaruan Basis Data: ${formatDateID(TODAY_ISO)} • 08:00 WIB`;
+      renderOverviewCards();
+      renderSidebarDistrictList();
+      populateRiwayatSelector();
+      initGISMap();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
+
+
